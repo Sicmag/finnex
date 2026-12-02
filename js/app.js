@@ -1,5 +1,5 @@
 /// ============================================================
-// FINNEX - App Principal (SPA) - v31 (Crédito bancario + Trámites + Responsive)
+// FINNEX - App Principal (SPA) - v32 (Crédito bancario + Trámites + Responsive + Luci con Gemini)
 // Alineado al Proyecto SENA
 // ============================================================
 
@@ -3938,12 +3938,13 @@ async function radicarQueja() {
   if (window.toast) toast.success('Queja radicada', 'Tu radicado es ' + radicado);
 }
 
-// ============ CHAT CON LUCI (Groq + voz ElevenLabs) ============
+// ============ CHAT CON LUCI (Gemini + voz ElevenLabs) ============
 //
-// Configuración (js/config.js). Ya existentes:
-//   CONFIG.GROQ_API_KEY, CONFIG.URL_GROQ, CONFIG.MODELO_GROQ, CONFIG.ASISTENTE_NOMBRE
-// Nuevas (opcionales, solo para la voz natural):
-//   CONFIG.ELEVENLABS_API_KEY, CONFIG.ELEVENLABS_VOICE_ID, CONFIG.ELEVENLABS_MODEL
+// Configuración (js/config.js):
+//   CONFIG.GEMINI_API_KEY   -> clave de Google AI Studio (obligatoria)
+//   CONFIG.MODELO_GEMINI    -> opcional, por defecto 'gemini-2.5-flash'
+//   CONFIG.ASISTENTE_NOMBRE -> opcional, por defecto 'Luci'
+//   CONFIG.ELEVENLABS_API_KEY, CONFIG.ELEVENLABS_VOICE_ID, CONFIG.ELEVENLABS_MODEL (opcionales)
 // Si no hay clave de ElevenLabs o falla, Luci usa la voz del navegador.
 
 // ---------- Identidad de FINNEX (completa estos campos) ----------
@@ -4062,9 +4063,8 @@ function luciCfg() {
   const c = (typeof CONFIG !== 'undefined' && CONFIG) ? CONFIG : {};
   return {
     nombre: c.ASISTENTE_NOMBRE || 'Luci',
-    groqKey: c.GROQ_API_KEY || '',
-    groqUrl: c.URL_GROQ || 'https://api.groq.com/openai/v1/chat/completions',
-    groqModelo: c.MODELO_GROQ || 'openai/gpt-oss-120b',
+    geminiKey: c.GEMINI_API_KEY || '',
+    geminiModelo: c.MODELO_GEMINI || 'gemini-2.5-flash',
     elKey: c.ELEVENLABS_API_KEY || '',
     elVoz: c.ELEVENLABS_VOICE_ID || 'EXAVITQu4vr4xnSDxMaL',
     elModelo: c.ELEVENLABS_MODEL || 'eleven_multilingual_v2'
@@ -4257,7 +4257,7 @@ function escucharLuci() {
   }
 }
 
-// ---------- Cerebro (Groq) ----------
+// ---------- Cerebro (Gemini) ----------
 
 function luciPromptSistema(nombreUsuario, saldoTexto) {
   const cfg = luciCfg();
@@ -4294,10 +4294,11 @@ INFORMACIÓN DE REFERENCIA
 ${LUCI_INFO}`;
 }
 
-async function luciPreguntarGroq(mensaje, nombreUsuario, saldoTexto) {
-  const cfg = CONFIG;
-  if (!cfg.GEMINI_API_KEY) throw new Error('Falta GEMINI_API_KEY en config.js');
+async function luciPreguntarGemini(mensaje, nombreUsuario, saldoTexto) {
+  const cfg = luciCfg();
+  if (!cfg.geminiKey) throw new Error('Falta CONFIG.GEMINI_API_KEY en js/config.js');
 
+  // Gemini usa los roles "user" y "model" y exige que el primer turno sea del usuario.
   const historial = chatHistorial.slice(-8).map(m => ({
     role: m.rol === 'user' ? 'user' : 'model',
     parts: [{ text: m.texto }]
@@ -4305,15 +4306,23 @@ async function luciPreguntarGroq(mensaje, nombreUsuario, saldoTexto) {
 
   const cuerpo = {
     systemInstruction: { parts: [{ text: luciPromptSistema(nombreUsuario, saldoTexto) }] },
-    contents: [...historial, { role: 'user', parts: [{ text: mensaje }] }],
-    generationConfig: { temperature: 0.4, maxOutputTokens: 300 }
+    contents: [
+      ...historial,
+      { role: 'user', parts: [{ text: mensaje }] }
+    ],
+    generationConfig: {
+  temperature: 0.2,
+  maxOutputTokens: 300
+}
   };
+
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
+    encodeURIComponent(cfg.geminiModelo) + ':generateContent?key=' + encodeURIComponent(cfg.geminiKey);
 
   const controlador = new AbortController();
   const timeout = setTimeout(() => controlador.abort(), 30000);
 
   try {
-    const url = cfg.URL_GEMINI + cfg.MODELO_GEMINI + ':generateContent?key=' + cfg.GEMINI_API_KEY;
     const resp = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -4322,9 +4331,22 @@ async function luciPreguntarGroq(mensaje, nombreUsuario, saldoTexto) {
     });
 
     const data = await resp.json();
-    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('Gemini HTTP ' + resp.status));
+    if (!resp.ok) {
+      throw new Error((data && data.error && data.error.message) || ('Gemini HTTP ' + resp.status));
+    }
 
-    const texto = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('').trim();
+    // Si la respuesta fue bloqueada por seguridad no llega texto
+    const candidato = data && data.candidates && data.candidates[0];
+    if (!candidato) {
+      const motivo = data && data.promptFeedback && data.promptFeedback.blockReason;
+      throw new Error(motivo ? 'Mensaje bloqueado por seguridad (' + motivo + ')' : 'Gemini devolvió una respuesta vacía');
+    }
+
+    const texto = (candidato.content && candidato.content.parts || [])
+      .map(p => p.text || '')
+      .join('')
+      .trim();
+
     if (!texto) throw new Error('Gemini devolvió una respuesta vacía');
 
     return texto.replace(/\*\*/g, '').replace(/^#+\s*/gm, '');
@@ -4335,6 +4357,7 @@ async function luciPreguntarGroq(mensaje, nombreUsuario, saldoTexto) {
     clearTimeout(timeout);
   }
 }
+
 // ---------- Enviar mensaje ----------
 
 async function enviarChat(desdeVoz) {
@@ -4362,7 +4385,7 @@ async function enviarChat(desdeVoz) {
     } catch (e) { /* el chat sigue funcionando sin el saldo */ }
 
     const nombre = (datosPersonales && datosPersonales.nombres) ? datosPersonales.nombres : 'Usuario';
-    const respuesta = await luciPreguntarGroq(mensaje, nombre, saldoTexto);
+    const respuesta = await luciPreguntarGemini(mensaje, nombre, saldoTexto);
 
     const cargando = document.getElementById('chatLoading');
     if (cargando) cargando.remove();
