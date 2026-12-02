@@ -8,7 +8,7 @@ const CONFIG = {
 
   // ============ API KEYS ============
   GEMINI_API_KEY: "AQ.Ab8RN6JmubjqgApHOaHJfmSz4x13IdgG7keieh7mJ3D4m_MmfA",
-  GROQ_API_KEY: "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",
+  GROQ_API_KEY: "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",
   ELEVENLABS_API_KEY: "sk_e087a39e199a2128cac167fdb0b42363585aef39344cffdf",
 
   // ============ GEMINI (ya no lo usa Luci; se conserva por si lo necesitas) ============
