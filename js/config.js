@@ -7,8 +7,8 @@ const CONFIG = {
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFveWZneHFzc3dsenBpcmlpZHd5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEzMzUzMTIsImV4cCI6MjEwNjkxMTMxMn0.Ml2Qpfd3ct6du_QdV5CfSFvHCAuIil0xo8r84wEPHiw",
 
   // ============ API KEYS ============
-  GEMINI_API_KEY: "AQ.Ab8RN6JmubjqgApHOaHJfmSz4x13IdgG7keieh7mJ3D4m_MmfA",
-  GROQ_API_KEY: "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",
+  GEMINI_API_KEY: "AQ.Ab8RN6Id_8yCVj9WYrLSvkRJm_T2i2ibXyEY7FnbmvA8XPK-fA",
+  GROQ_API_KEY: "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",
   ELEVENLABS_API_KEY: "sk_e087a39e199a2128cac167fdb0b42363585aef39344cffdf",
 
   // ============ GEMINI (ya no lo usa Luci; se conserva por si lo necesitas) ============
