@@ -4307,8 +4307,8 @@ async function luciPreguntarGroq(mensaje, nombreUsuario, saldoTexto) {
   const cuerpo = {
     model: cfg.groqModelo,
     messages: mensajes,
-    temperature: 0.4,
-    max_completion_tokens: 1024
+    temperature: 0.2,
+    max_completion_tokens: 115
   };
   if (/gpt-oss/i.test(cfg.groqModelo)) cuerpo.reasoning_effort = 'low';
 
