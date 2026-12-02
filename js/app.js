@@ -4295,41 +4295,39 @@ ${LUCI_INFO}`;
 }
 
 async function luciPreguntarGroq(mensaje, nombreUsuario, saldoTexto) {
-  const cfg = luciCfg();
-  if (!cfg.groqKey) throw new Error('Falta CONFIG.GROQ_API_KEY en js/config.js');
+  const cfg = CONFIG;
+  if (!cfg.GEMINI_API_KEY) throw new Error('Falta GEMINI_API_KEY en config.js');
 
-  const mensajes = [
-    { role: 'system', content: luciPromptSistema(nombreUsuario, saldoTexto) },
-    ...chatHistorial.slice(-8).map(m => ({ role: m.rol === 'user' ? 'user' : 'assistant', content: m.texto })),
-    { role: 'user', content: mensaje }
-  ];
+  const historial = chatHistorial.slice(-8).map(m => ({
+    role: m.rol === 'user' ? 'user' : 'model',
+    parts: [{ text: m.texto }]
+  }));
 
   const cuerpo = {
-    model: cfg.groqModelo,
-    messages: mensajes,
-    temperature: 0.2,
-    max_completion_tokens: 115
+    systemInstruction: { parts: [{ text: luciPromptSistema(nombreUsuario, saldoTexto) }] },
+    contents: [...historial, { role: 'user', parts: [{ text: mensaje }] }],
+    generationConfig: { temperature: 0.4, maxOutputTokens: 300 }
   };
-  if (/gpt-oss/i.test(cfg.groqModelo)) cuerpo.reasoning_effort = 'low';
 
   const controlador = new AbortController();
   const timeout = setTimeout(() => controlador.abort(), 30000);
 
   try {
-    const resp = await fetch(cfg.groqUrl, {
+    const url = cfg.URL_GEMINI + cfg.MODELO_GEMINI + ':generateContent?key=' + cfg.GEMINI_API_KEY;
+    const resp = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.groqKey },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(cuerpo),
       signal: controlador.signal
     });
 
     const data = await resp.json();
-    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('Groq HTTP ' + resp.status));
+    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('Gemini HTTP ' + resp.status));
 
-    const texto = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-    if (!texto || !texto.trim()) throw new Error('Groq devolvió una respuesta vacía');
+    const texto = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('').trim();
+    if (!texto) throw new Error('Gemini devolvió una respuesta vacía');
 
-    return texto.trim().replace(/\*\*/g, '').replace(/^#+\s*/gm, '');
+    return texto.replace(/\*\*/g, '').replace(/^#+\s*/gm, '');
   } catch (e) {
     if (e.name === 'AbortError') throw new Error('Luci tardó demasiado en responder');
     throw e;
@@ -4337,7 +4335,6 @@ async function luciPreguntarGroq(mensaje, nombreUsuario, saldoTexto) {
     clearTimeout(timeout);
   }
 }
-
 // ---------- Enviar mensaje ----------
 
 async function enviarChat(desdeVoz) {
