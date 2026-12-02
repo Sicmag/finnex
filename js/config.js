@@ -1,4 +1,4 @@
-v// config.js
+// config.js
 // Configuracion central de NexusPay - Luci usa Groq (cerebro) y ElevenLabs (voz)
 
 const CONFIG = {
