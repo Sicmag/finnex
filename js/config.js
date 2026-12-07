@@ -11,7 +11,7 @@ const CONFIG = {
   // Pega aquí una clave NUEVA creada en Google AI Studio.
   GEMINI_API_KEY: "AQ.Ab8RN6KvtiC97zEHGHjTeMjD66Jd61egrnJreyGvRC5YBnCkdw",
   URL_GEMINI: "https://generativelanguage.googleapis.com/v1beta/models/",
-  MODELO_GEMINI: "gemini-3.1-flash-lite",
+  MODELO_GEMINI: "gemini-2.5-flash-lite",
 
   // ============ ELEVENLABS: SOLO VOZ DE SALIDA (OPCIONAL) ============
   // Pega aquí una clave NUEVA de ElevenLabs si deseas conservar la voz.
