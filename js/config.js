@@ -11,7 +11,7 @@ const CONFIG = {
   // Pega aquí tu clave de https://console.groq.com/keys
   GROQ_API_KEY: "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",
   URL_GROQ: "https://api.groq.com/openai/v1/chat/completions",
-  MODELO_GROQ: "llama-3.3-70b-versatile",
+  MODELO_GROQ: "openai/gpt-oss-120b",
 
   // ============ GEMINI: MOTOR DE RESPALDO DE LUCI ============
   // Pega aquí una clave NUEVA creada en Google AI Studio.
