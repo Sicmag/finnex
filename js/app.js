@@ -1,5 +1,5 @@
-/// ============================================================
-// FINNEX - App Principal (SPA) - v32 (Crédito bancario + Trámites + Responsive + Luci con Gemini)
+// ============================================================
+// NexusPay - App Principal (SPA) - v31 (Crédito bancario + Trámites + Responsive)
 // Alineado al Proyecto SENA
 // ============================================================
 
@@ -50,9 +50,7 @@ function reproducirSonido() {
   try {
     const audio = document.getElementById('sonidoApp');
     if (audio) { audio.currentTime = 0; audio.play(); }
-  } catch (e) {
-    console.log('Audio bloqueado por el navegador');
-  }
+  } catch (e) { console.log('Audio bloqueado por el navegador'); }
 }
 
 function seleccionarServicio(elemento, nombreServicio) {
@@ -64,10 +62,7 @@ function seleccionarServicio(elemento, nombreServicio) {
 async function crearNotificacion(userId, titulo, mensaje, tipo) {
   try {
     const { error } = await supabaseClient.from('notificaciones').insert({
-      user_id: userId,
-      titulo,
-      mensaje,
-      tipo: tipo || 'info',
+      user_id: userId, titulo, mensaje, tipo: tipo || 'info',
     });
     if (error) console.error('Error creando notificación:', error.message);
   } catch (e) {
@@ -99,8 +94,10 @@ document.addEventListener('DOMContentLoaded', async function () {
   actualizarIconoTema();
   ocultarProductosSegunTipo();
 
+  // Navegamos al dashboard (carga gráficas y datos)
   navegarA('dashboard');
 
+  // Ocultamos la pantalla de carga con una transición suave
   setTimeout(() => {
     const loader = document.getElementById('pantallaCarga');
     if (loader) loader.classList.add('oculto');
@@ -109,10 +106,13 @@ document.addEventListener('DOMContentLoaded', async function () {
 
 // ============ MENU Y NAVEGACION ============
 
+// ---- Menú lateral responsive (sidebar + overlay + bloqueo de scroll) ----
+
 function obtenerSidebar() {
   return document.getElementById('appSidebar') || document.querySelector('.app-sidebar');
 }
 
+// Si el HTML no tiene la capa oscura, se crea sola
 function obtenerOverlay() {
   let overlay = document.getElementById('sidebarOverlay');
   if (!overlay) {
@@ -137,14 +137,15 @@ function toggleSidebar() {
   if (sidebar) toggleMenu(!sidebar.classList.contains('open'));
 }
 
-function cerrarMenu() {
-  toggleMenu(false);
-}
+function cerrarMenu() { toggleMenu(false); }
 
 function iniciarMenuMovil() {
   obtenerOverlay().addEventListener('click', cerrarMenu);
+
+  // Si el botón ya tiene onclick="toggleSidebar()" en el HTML, no se duplica el evento
   const menuBtn = document.querySelector('.mobile-menu-btn');
   if (menuBtn && !menuBtn.hasAttribute('onclick')) menuBtn.addEventListener('click', toggleSidebar);
+
   document.querySelectorAll('.sidebar-link').forEach(l => l.addEventListener('click', cerrarMenu));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMenu(); });
   window.addEventListener('resize', () => { if (window.innerWidth > 1024) cerrarMenu(); });
@@ -153,7 +154,9 @@ function iniciarMenuMovil() {
 function ocultarProductosSegunTipo() {
   const menuNatural = document.getElementById('menuNaturalSidebar');
   const menuEmprendedor = document.getElementById('menuEmprendedorSidebar');
+
   if (!menuNatural || !menuEmprendedor) return;
+
   if (tipoUsuario === 'emprendedor') {
     menuNatural.style.display = 'none';
     menuEmprendedor.style.display = 'block';
@@ -171,11 +174,13 @@ async function cargarMenuPerfil() {
   }
 
   const topAvatar = document.getElementById('topAvatar');
+
   if (topAvatar) {
     const userId = localStorage.getItem('user_id');
     try {
       const { data: profile } = await supabaseClient
         .from('profiles').select('foto_perfil_url').eq('id', userId).single();
+
       if (profile && profile.foto_perfil_url) {
         topAvatar.innerHTML = '<img src="' + profile.foto_perfil_url + '" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
       } else {
@@ -197,7 +202,10 @@ function actualizarIconoTema() {
 
 async function navegarA(page) {
   cerrarMenu();
+
+  // Cierra cualquier modal abierto (por ejemplo, "Nueva cajita") al cambiar de sección
   document.querySelectorAll('.modal-overlay').forEach(m => m.remove());
+
   document.querySelectorAll('.sidebar-link').forEach(b => b.classList.remove('active'));
   const linkActivo = document.querySelector('.sidebar-link[data-page="' + page + '"]');
   if (linkActivo) linkActivo.classList.add('active');
@@ -226,7 +234,7 @@ async function navegarA(page) {
     ayuda: ['Help Center', 'Preguntas frecuentes']
   };
 
-  const titulo = titulos[page] || ['FINNEX', ''];
+  const titulo = titulos[page] || ['NexusPay', ''];
   document.getElementById('pageTitle').textContent = titulo[0];
 
   const content = document.getElementById('pageContent');
@@ -241,7 +249,8 @@ async function navegarA(page) {
       case 'flowcard': await renderFlowCard(); break;
       case 'flowsave': await renderFlowSave(); break;
       case 'flowinvest':
-        if (tipoUsuario === 'natural') await renderCDT(); else await renderFlowInvest();
+        if (tipoUsuario === 'natural') await renderCDT();
+        else await renderFlowInvest();
         break;
       case 'flowshield': await renderFlowShield(); break;
       case 'flowbusiness': await renderFlowBusiness(); break;
@@ -263,15 +272,12 @@ async function navegarA(page) {
     console.error(error);
     content.innerHTML = mostrarAlerta('Error: ' + escapeHtml(error.message || 'No fue posible cargar esta sección.'), 'error');
   }
-
   mejorarAccesibilidadContenido();
   const tituloAccesible = document.getElementById('pageTitle');
-  if (tituloAccesible) {
-    tituloAccesible.setAttribute('tabindex', '-1');
-    tituloAccesible.focus({ preventScroll: true });
-  }
+  if (tituloAccesible) { tituloAccesible.setAttribute('tabindex', '-1'); tituloAccesible.focus({ preventScroll: true }); }
 }
 
+// Abre una página y activa una de sus pestañas (ej: irAPestana('flowpay', 'servicios'))
 async function irAPestana(page, tab, aviso) {
   await navegarA(page);
   if (tab) {
@@ -290,8 +296,9 @@ async function obtenerSaldo() {
     if (data) return Number(data.saldo) || 0;
 
     const numero = 'NP-' + userId.slice(0, 8);
-    const { data: nueva } = await supabaseClient.from('cuentas')
-      .insert({ user_id: userId, numero_cuenta: numero, saldo: 1000000 }).select().single();
+    const { data: nueva } = await supabaseClient.from('cuentas').insert({
+      user_id: userId, numero_cuenta: numero, saldo: 1000000
+    }).select().single();
     return nueva ? Number(nueva.saldo) : 0;
   } catch (e) {
     return 0;
@@ -324,24 +331,29 @@ async function renderDashboard() {
 
   const nombreTitular = datosPersonales && datosPersonales.nombres
     ? (datosPersonales.nombres + ' ' + (datosPersonales.apellidos || '')).toUpperCase()
-    : 'USUARIO FINNEX';
-
+    : 'USUARIO NEXUSPAY';
   const iconoOjo = saldosOcultos ? '🙈' : '👁️';
 
   let totalIngresos = 0;
   let totalEgresos = 0;
+
   if (movimientos && movimientos.length > 0) {
     movimientos.forEach(m => {
-      if (m.tipo === 'ingreso') totalIngresos += Number(m.monto);
-      else totalEgresos += Number(m.monto);
+      if (m.tipo === 'ingreso') {
+        totalIngresos += Number(m.monto);
+      } else {
+        totalEgresos += Number(m.monto);
+      }
     });
   }
+
 
   const html = `
     <div class="dash-grid-2col">
       <div>
         <div class="section-heading">Mis Tarjetas <a href="#" onclick="navegarA('flowcard'); return false;">Ver todas</a></div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+
           <div class="credit-card-horizontal blue">
             <div class="cc-top">
               <div>
@@ -359,6 +371,7 @@ async function renderDashboard() {
               <div class="cc-logo">VISA</div>
             </div>
           </div>
+
           <div class="credit-card-horizontal white">
             <div class="cc-top">
               <div>
@@ -376,6 +389,7 @@ async function renderDashboard() {
               <div class="cc-logo" style="color:#0F172A;">VISA</div>
             </div>
           </div>
+
         </div>
       </div>
 
@@ -443,9 +457,11 @@ async function renderDashboard() {
         </button>
       </div>
     </section>
+
   `;
 
   document.getElementById('pageContent').innerHTML = html;
+
 }
 
 // ============ FIN-360 (PRESUPUESTO) ============
@@ -486,10 +502,7 @@ async function renderCDT() {
   ];
 
   let totalInv = 0, totalAct = 0;
-  if (inversiones) inversiones.forEach(i => {
-    totalInv += Number(i.monto_invertido);
-    totalAct += Number(i.valor_actual);
-  });
+  if (inversiones) inversiones.forEach(i => { totalInv += Number(i.monto_invertido); totalAct += Number(i.valor_actual); });
 
   let html = `
     <div class="app-section" style="background: linear-gradient(135deg, #EFF6FF 0%, #F0FDF4 100%); border: 2px solid #2563EB;">
@@ -549,28 +562,16 @@ async function abrirCDT() {
   const rendimiento = parseFloat(seleccion[1]);
   const nombreProducto = 'NEXO - CDT ' + plazo + ' dias';
 
-  if (!monto || monto < 100000) {
-    if (window.toast) toast.error('Monto minimo', 'Minimo $100.000');
-    return;
-  }
-
+  if (!monto || monto < 100000) { if (window.toast) toast.error('Monto minimo', 'Minimo $100.000'); return; }
   const saldo = await obtenerSaldo();
-  if (saldo < monto) {
-    if (window.toast) toast.error('Saldo insuficiente', 'No tienes suficiente saldo');
-    return;
-  }
+  if (saldo < monto) { if (window.toast) toast.error('Saldo insuficiente', 'No tienes suficiente saldo'); return; }
 
   if (window.toast) toast.info('Abriendo CDT...', 'Procesando tu inversion');
 
   const userId = localStorage.getItem('user_id');
   await supabaseClient.from('inversiones').insert({
-    user_id: userId,
-    producto: nombreProducto,
-    monto_invertido: monto,
-    rendimiento_anual: rendimiento,
-    valor_actual: monto
+    user_id: userId, producto: nombreProducto, monto_invertido: monto, rendimiento_anual: rendimiento, valor_actual: monto
   });
-
   await supabaseClient.rpc('retirar_saldo', { p_monto: monto });
   await actualizarSaldoSidebar();
   reproducirSonido();
@@ -674,7 +675,6 @@ async function renderFlowPay(vista = 'cuentas') {
         </div>
         <button class="btn-primary btn-large" onclick="guardarContacto()">Guardar contacto</button>
       </div>
-
       <div class="app-section">
         <div class="app-section-title">Mis contactos</div>
         ${contactos.length > 0 ? contactos.map(c => `
@@ -706,6 +706,7 @@ async function renderFlowPay(vista = 'cuentas') {
     <div class="app-tab-content${vista === 'servicios' ? ' active' : ''}" id="tab-servicios">
       <div class="app-section">
         <div class="app-section-title">Pagar servicios</div>
+
         <label class="app-form-label">Selecciona el servicio</label>
         <div class="servicios-grid" id="serviciosGrid">
           <div class="servicio-item" onclick="seleccionarServicio(this, 'Claro')">
@@ -713,26 +714,31 @@ async function renderFlowPay(vista = 'cuentas') {
             <div class="servicio-logo-fallback" style="display:none; background:#DA291C; color:white;">📱</div>
             <span>Claro</span>
           </div>
+
           <div class="servicio-item" onclick="seleccionarServicio(this, 'Movistar')">
             <img src="img/servicios/movistar.png" class="servicio-logo" alt="Movistar" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
             <div class="servicio-logo-fallback" style="display:none; background:#019DF4; color:white;">📶</div>
             <span>Movistar</span>
           </div>
+
           <div class="servicio-item" onclick="seleccionarServicio(this, 'Tigo')">
             <img src="img/servicios/tigo.png" class="servicio-logo" alt="Tigo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
             <div class="servicio-logo-fallback" style="display:none; background:#00377E; color:white;">📞</div>
             <span>Tigo</span>
           </div>
+
           <div class="servicio-item" onclick="seleccionarServicio(this, 'EPM')">
             <img src="img/servicios/epm.png" class="servicio-logo" alt="EPM" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
             <div class="servicio-logo-fallback" style="display:none; background:#007A33; color:white;">💡</div>
             <span>EPM</span>
           </div>
+
           <div class="servicio-item" onclick="seleccionarServicio(this, 'Netflix')">
             <img src="img/servicios/netflix.png" class="servicio-logo" alt="Netflix" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
             <div class="servicio-logo-fallback" style="display:none; background:#E50914; color:white;">🎬</div>
             <span>Netflix</span>
           </div>
+
           <div class="servicio-item" onclick="seleccionarServicio(this, 'Spotify')">
             <img src="img/servicios/spotify.png" class="servicio-logo" alt="Spotify" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
             <div class="servicio-logo-fallback" style="display:none; background:#1DB954; color:white;">🎵</div>
@@ -740,6 +746,7 @@ async function renderFlowPay(vista = 'cuentas') {
           </div>
         </div>
 
+        <!-- Input oculto para guardar el servicio seleccionado -->
         <input type="hidden" id="servicioNombre" value="">
 
         <div class="app-form-group" style="margin-top: 16px;">
@@ -816,34 +823,16 @@ async function guardarContacto() {
   const nombre = document.getElementById('contactoNombre').value.trim();
   const email = document.getElementById('contactoEmail').value.trim().toLowerCase();
 
-  if (!nombre || !email) {
-    if (window.toast) toast.error('Campos incompletos', 'Escribe el nombre y el correo');
-    return;
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    if (window.toast) toast.error('Correo inválido', 'Revisa que el correo esté bien escrito');
-    return;
-  }
-  if (email === (localStorage.getItem('user_email') || '').toLowerCase()) {
-    if (window.toast) toast.error('Contacto inválido', 'Ese es tu propio correo');
-    return;
-  }
+  if (!nombre || !email) { if (window.toast) toast.error('Campos incompletos', 'Escribe el nombre y el correo'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { if (window.toast) toast.error('Correo inválido', 'Revisa que el correo esté bien escrito'); return; }
+  if (email === (localStorage.getItem('user_email') || '').toLowerCase()) { if (window.toast) toast.error('Contacto inválido', 'Ese es tu propio correo'); return; }
 
   const lista = obtenerContactos();
-  if (lista.some(c => c.email === email)) {
-    if (window.toast) toast.warning('Ya existe', 'Ese contacto ya está guardado');
-    return;
-  }
+  if (lista.some(c => c.email === email)) { if (window.toast) toast.warning('Ya existe', 'Ese contacto ya está guardado'); return; }
 
   const { persona, error } = await buscarPersonaPorCorreo(email);
-  if (error) {
-    if (window.toast) toast.error('Error', error.message);
-    return;
-  }
-  if (!persona) {
-    if (window.toast) toast.error('Persona no encontrada', 'No hay ninguna cuenta registrada con ese correo');
-    return;
-  }
+  if (error) { if (window.toast) toast.error('Error', error.message); return; }
+  if (!persona) { if (window.toast) toast.error('Persona no encontrada', 'No hay ninguna cuenta registrada con ese correo'); return; }
 
   lista.push({ nombre, email });
   guardarListaContactos(lista);
@@ -867,10 +856,7 @@ function eliminarContacto(btn) {
 // Click en un contacto dentro de Transferencias: llena el correo
 function usarContacto(el) {
   const input = document.getElementById('payReceptor');
-  if (input) {
-    input.value = el.getAttribute('data-email');
-    document.getElementById('payMonto').focus();
-  }
+  if (input) { input.value = el.getAttribute('data-email'); document.getElementById('payMonto').focus(); }
 }
 
 // Botón "Enviar dinero" dentro de la lista de contactos
@@ -878,10 +864,7 @@ async function enviarAContacto(btn) {
   const email = btn.getAttribute('data-email');
   await navegarA('transferencias');
   const input = document.getElementById('payReceptor');
-  if (input) {
-    input.value = email;
-    document.getElementById('payMonto').focus();
-  }
+  if (input) { input.value = email; document.getElementById('payMonto').focus(); }
 }
 
 async function enviarDinero() {
@@ -889,10 +872,8 @@ async function enviarDinero() {
   const monto = parseFloat(document.getElementById('payMonto').value);
   const concepto = document.getElementById('payConcepto').value || 'Sin concepto';
 
-  if (!receptor || !monto || monto <= 0) {
-    if (window.toast) toast.error('Campos incompletos', 'Completa todos los campos');
-    return;
-  }
+  if (!receptor || !monto || monto <= 0) { if (window.toast) toast.error('Campos incompletos', 'Completa todos los campos'); return; }
+
   if (receptor === (localStorage.getItem('user_email') || '').toLowerCase()) {
     if (window.toast) toast.error('Destinatario inválido', 'No puedes enviarte dinero a ti mismo');
     return;
@@ -900,27 +881,16 @@ async function enviarDinero() {
 
   // La cuenta del destinatario debe existir antes de mover el dinero
   const { persona: receptorInfo, error: errBusqueda } = await buscarPersonaPorCorreo(receptor);
-  if (errBusqueda) {
-    if (window.toast) toast.error('Error', errBusqueda.message);
-    return;
-  }
-  if (!receptorInfo) {
-    if (window.toast) toast.error('Persona no encontrada', 'No hay ninguna cuenta registrada con ese correo');
-    return;
-  }
+  if (errBusqueda) { if (window.toast) toast.error('Error', errBusqueda.message); return; }
+  if (!receptorInfo) { if (window.toast) toast.error('Persona no encontrada', 'No hay ninguna cuenta registrada con ese correo'); return; }
 
   if (window.toast) toast.info('Procesando...', 'Enviando transferencia');
 
   const { data, error } = await supabaseClient.rpc('transferir_dinero', {
-    p_receptor_email: receptor,
-    p_monto: monto,
-    p_concepto: concepto,
+    p_receptor_email: receptor, p_monto: monto, p_concepto: concepto,
   });
 
-  if (error) {
-    if (window.toast) toast.error('Error', error.message);
-    return;
-  }
+  if (error) { if (window.toast) toast.error('Error', error.message); return; }
 
   if (data && data.success) {
     if (receptorInfo) await crearNotificacion(receptorInfo.user_id, '💸 Dinero recibido', 'Recibiste ' + formatearDinero(monto) + ' de ' + localStorage.getItem('user_email'), 'success');
@@ -936,11 +906,7 @@ async function enviarDinero() {
 
 async function recargarSaldo() {
   const monto = parseFloat(document.getElementById('recargarMonto').value);
-  if (!monto || monto <= 0) {
-    if (window.toast) toast.error('Monto invalido', 'Ingresa un monto mayor a 0');
-    return;
-  }
-
+  if (!monto || monto <= 0) { if (window.toast) toast.error('Monto invalido', 'Ingresa un monto mayor a 0'); return; }
   const { data } = await supabaseClient.rpc('recargar_saldo', { p_monto: monto });
   if (data && data.success) {
     await crearNotificacion(localStorage.getItem('user_id'), '💰 Recarga exitosa', 'Recargaste ' + formatearDinero(monto), 'success');
@@ -956,16 +922,8 @@ async function recargarSaldo() {
 async function pagarServicio() {
   const servicio = document.getElementById('servicioNombre').value;
   const monto = parseFloat(document.getElementById('servicioMonto').value);
-
-  if (!servicio) {
-    if (window.toast) toast.error('Falta servicio', 'Selecciona un servicio del grid');
-    return;
-  }
-  if (!monto || monto <= 0) {
-    if (window.toast) toast.error('Monto invalido', 'Ingresa un monto mayor a 0');
-    return;
-  }
-
+  if (!servicio) { if (window.toast) toast.error('Falta servicio', 'Selecciona un servicio del grid'); return; }
+  if (!monto || monto <= 0) { if (window.toast) toast.error('Monto invalido', 'Ingresa un monto mayor a 0'); return; }
   const { data } = await supabaseClient.rpc('pagar_servicio', { p_servicio: servicio, p_monto: monto });
   if (data && data.success) {
     await crearNotificacion(localStorage.getItem('user_id'), '💡 Pago exitoso', 'Pagaste ' + servicio + ' por ' + formatearDinero(monto), 'success');
@@ -987,6 +945,7 @@ async function generarCodigoRetiro() {
 
   const userId = localStorage.getItem('user_id');
   const saldo = await obtenerSaldo();
+
   if (saldo < monto) {
     if (window.toast) toast.error('Saldo insuficiente', 'No tienes fondos para este retiro');
     return;
@@ -1009,6 +968,7 @@ async function generarCodigoRetiro() {
       monto: monto,
       estado: 'pendiente'
     });
+
     if (errCodigo) throw new Error('Error guardando el código: ' + errCodigo.message);
 
     // 4. Registramos el movimiento en el historial
@@ -1024,8 +984,10 @@ async function generarCodigoRetiro() {
 
     if (window.toast) toast.success('Código generado', 'Código: ' + codigo + ' — guárdalo para retirar');
 
+    // Actualizamos los saldos y recargamos la vista
     await actualizarSaldoSidebar();
     setTimeout(() => navegarA('flowpay'), 3000);
+
   } catch (error) {
     console.error(error);
     if (window.toast) toast.error('Error', error.message);
@@ -1034,28 +996,20 @@ async function generarCodigoRetiro() {
 
 async function generarReciboPDF(transferenciaId) {
   const { data: t } = await supabaseClient.from('transferencias').select('*').eq('id', transferenciaId).single();
-  if (!t) {
-    if (window.toast) toast.error('No encontrada', 'Transferencia no encontrada');
-    return;
-  }
-
+  if (!t) { if (window.toast) toast.error('No encontrada', 'Transferencia no encontrada'); return; }
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
-
   doc.setFontSize(22);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(37, 99, 235);
-  doc.text('FINNEX', 105, 30, { align: 'center' });
-
+  doc.text('NEXUSPAY', 105, 30, { align: 'center' });
   doc.setFontSize(10);
   doc.setTextColor(100, 116, 139);
   doc.setFont('helvetica', 'normal');
   doc.text('Comprobante de Transferencia', 105, 38, { align: 'center' });
-
   doc.setDrawColor(37, 99, 235);
   doc.setLineWidth(0.8);
   doc.line(20, 44, 190, 44);
-
   doc.setFontSize(11);
   doc.setTextColor(51, 65, 85);
   doc.text('Numero: #' + t.id, 20, 60);
@@ -1063,8 +1017,7 @@ async function generarReciboPDF(transferenciaId) {
   doc.text('Emisor: ' + t.emisor_email, 20, 80);
   doc.text('Receptor: ' + t.receptor_email, 20, 90);
   doc.text('Monto: ' + formatearDinero(t.monto) + ' COP', 20, 100);
-
-  doc.save('recibo_finnex_' + t.id + '.pdf');
+  doc.save('recibo_nexuspay_' + t.id + '.pdf');
 }
 
 // ============ NEXUSCARD (Credit Cards Design) ============
@@ -1079,8 +1032,7 @@ async function renderFlowCard() {
     const mes = String(Math.floor(1 + Math.random() * 12)).padStart(2, '0');
     const anio = String(new Date().getFullYear() + 4).slice(-2);
     const { data } = await supabaseClient.from('tarjetas').insert({
-      user_id: userId, numero, cvv, fecha_expiracion: mes + '/' + anio,
-      cupo_total: 3000000, cupo_disponible: 3000000
+      user_id: userId, numero, cvv, fecha_expiracion: mes + '/' + anio, cupo_total: 3000000, cupo_disponible: 3000000
     }).select().single();
     tarjeta = data;
   }
@@ -1094,6 +1046,7 @@ async function renderFlowCard() {
   const html = `
     <div class="section-heading">My Cards</div>
     <div class="dash-grid-2col" style="grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); margin-bottom: 32px;">
+
       <!-- Tarjeta Azul -->
       <div class="credit-card-horizontal blue">
         <div class="cc-top">
@@ -1182,12 +1135,8 @@ async function toggleTarjeta(id, estadoActual) {
 
 async function sacarCupo() {
   const monto = parseFloat(document.getElementById('montoSacarCupo').value);
-  if (!monto || monto < 10000) {
-    if (window.toast) toast.error('Monto minimo', 'Minimo $10.000');
-    return;
-  }
+  if (!monto || monto < 10000) { if (window.toast) toast.error('Monto minimo', 'Minimo $10.000'); return; }
   if (window.toast) toast.info('Procesando...', 'Sacando cupo');
-
   const { data } = await supabaseClient.rpc('usar_cupo_tarjeta', { p_monto: monto });
   if (data && data.success) {
     await crearNotificacion(localStorage.getItem('user_id'), '💸 Avance de cupo', 'Retiraste ' + formatearDinero(monto), 'success');
@@ -1201,12 +1150,8 @@ async function sacarCupo() {
 
 async function pagarTarjeta() {
   const monto = parseFloat(document.getElementById('montoPagarTarjeta').value);
-  if (!monto || monto <= 0) {
-    if (window.toast) toast.error('Monto invalido', 'Ingresa un monto mayor a 0');
-    return;
-  }
+  if (!monto || monto <= 0) { if (window.toast) toast.error('Monto invalido', 'Ingresa un monto mayor a 0'); return; }
   if (window.toast) toast.info('Procesando...', 'Pagando tarjeta');
-
   const { data } = await supabaseClient.rpc('pagar_tarjeta', { p_monto: monto });
   if (data && data.success) {
     const pagoReal = data.pago_real || monto;
@@ -1257,12 +1202,7 @@ async function crearMeta() {
   const objetivo = parseFloat(document.getElementById('metaObjetivo').value);
   const fecha = document.getElementById('metaFecha').value || null;
   const icono = document.getElementById('metaIcono').value;
-
-  if (!nombre || !objetivo) {
-    if (window.toast) toast.error('Campos incompletos', 'Nombre y monto son obligatorios');
-    return;
-  }
-
+  if (!nombre || !objetivo) { if (window.toast) toast.error('Campos incompletos', 'Nombre y monto son obligatorios'); return; }
   await supabaseClient.from('metas_ahorro').insert({ user_id: userId, nombre, monto_objetivo: objetivo, fecha_limite: fecha, icono });
   if (window.toast) toast.success('Meta creada', nombre + ' por ' + formatearDinero(objetivo));
   navegarA('flowsave');
@@ -1271,15 +1211,10 @@ async function crearMeta() {
 async function aportarMeta(metaId) {
   const input = document.getElementById('aporte-' + metaId);
   const monto = parseFloat(input.value);
-  if (!monto || monto <= 0) {
-    if (window.toast) toast.error('Monto invalido', 'Ingresa un monto mayor a 0');
-    return;
-  }
-
+  if (!monto || monto <= 0) { if (window.toast) toast.error('Monto invalido', 'Ingresa un monto mayor a 0'); return; }
   const { data } = await supabaseClient.from('metas_ahorro').select('monto_actual').eq('id', metaId).single();
   const actual = data ? Number(data.monto_actual) : 0;
   await supabaseClient.from('metas_ahorro').update({ monto_actual: actual + monto }).eq('id', metaId);
-
   reproducirSonido();
   if (window.toast) toast.success('Aporte registrado', formatearDinero(monto) + ' guardados');
   navegarA('flowsave');
@@ -1300,10 +1235,7 @@ async function renderFlowInvest() {
   ];
 
   let totalInv = 0, totalAct = 0;
-  if (inversiones) inversiones.forEach(i => {
-    totalInv += Number(i.monto_invertido);
-    totalAct += Number(i.valor_actual);
-  });
+  if (inversiones) inversiones.forEach(i => { totalInv += Number(i.monto_invertido); totalAct += Number(i.valor_actual); });
 
   let html = '<div class="dash-grid-2col">' +
     '<div class="widget-metric"><div class="widget-icon blue">📈</div><div class="widget-info"><div class="label">Total invertido</div><div class="value">' + formatearDinero(totalInv) + '</div></div></div>' +
@@ -1320,14 +1252,17 @@ async function renderFlowInvest() {
   }
 
   html += '</div><div class="app-tab-content" id="tab-nueva-inv"><div class="app-section"><div class="app-section-title">Productos disponibles</div>';
+
   productos.forEach(p => {
     html += '<div style="display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border);"><div><h4 style="font-weight:600; color:var(--dark);">' + p.nombre + '</h4><p style="font-size:13px; color:var(--text-light);">' + p.desc + '</p></div><div style="font-weight:800; color:var(--primary);">' + p.rendimiento + '%</div></div>';
   });
 
   html += '</div><div class="app-section"><div class="app-section-title">Nueva inversion</div><div class="app-form-group"><label class="app-form-label">Producto</label><select class="app-form-select" id="invProducto">';
+
   productos.forEach(p => {
     html += '<option value="' + p.nombre + '" data-rend="' + p.rendimiento + '">' + p.nombre + ' - ' + p.rendimiento + '%</option>';
   });
+
   html += '</select></div><div class="app-form-group"><label class="app-form-label">Monto (COP)</label><input class="app-form-input" type="number" id="invMonto" value="100000"></div><button class="btn-primary btn-large" onclick="crearInversion()">Invertir</button></div></div>';
 
   document.getElementById('pageContent').innerHTML = html;
@@ -1340,21 +1275,10 @@ async function crearInversion() {
   const producto = sel.value;
   const rend = parseFloat(sel.options[sel.selectedIndex].getAttribute('data-rend'));
   const monto = parseFloat(document.getElementById('invMonto').value);
-
-  if (!monto || monto < 100000) {
-    if (window.toast) toast.error('Monto minimo', 'Minimo $100.000');
-    return;
-  }
-
+  if (!monto || monto < 100000) { if (window.toast) toast.error('Monto minimo', 'Minimo $100.000'); return; }
   const saldo = await obtenerSaldo();
-  if (saldo < monto) {
-    if (window.toast) toast.error('Saldo insuficiente', 'No tienes suficiente dinero');
-    return;
-  }
-
-  await supabaseClient.from('inversiones').insert({
-    user_id: userId, producto, monto_invertido: monto, rendimiento_anual: rend, valor_actual: monto
-  });
+  if (saldo < monto) { if (window.toast) toast.error('Saldo insuficiente', 'No tienes suficiente dinero'); return; }
+  await supabaseClient.from('inversiones').insert({ user_id: userId, producto, monto_invertido: monto, rendimiento_anual: rend, valor_actual: monto });
   await supabaseClient.rpc('retirar_saldo', { p_monto: monto });
   await actualizarSaldoSidebar();
   reproducirSonido();
@@ -1387,14 +1311,17 @@ async function renderFlowShield() {
   }
 
   html += '</div><div class="app-tab-content" id="tab-nuevo-seguro"><div class="app-section"><div class="app-section-title">Disponibles</div>';
+
   tipos.forEach(t => {
     html += '<div style="display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border);"><div><h4 style="font-weight:600; color:var(--dark);">Seguro de ' + t.tipo + '</h4><p style="font-size:13px; color:var(--text-light);">Cobertura: ' + formatearDinero(t.cobertura) + '</p></div><div style="font-weight:800; color:var(--primary);">' + formatearDinero(t.prima) + '/mes</div></div>';
   });
 
   html += '</div><div class="app-section"><div class="app-section-title">Contratar</div><div class="app-form-group"><label class="app-form-label">Tipo</label><select class="app-form-select" id="seguroTipo">';
+
   tipos.forEach(t => {
     html += '<option value="' + t.tipo + '" data-cob="' + t.cobertura + '" data-prima="' + t.prima + '">' + t.tipo + '</option>';
   });
+
   html += '</select></div><button class="btn-primary btn-large" onclick="contratarSeguro()">Contratar</button></div></div>';
 
   document.getElementById('pageContent').innerHTML = html;
@@ -1407,7 +1334,6 @@ async function contratarSeguro() {
   const tipo = sel.value;
   const cobertura = parseFloat(sel.options[sel.selectedIndex].getAttribute('data-cob'));
   const prima = parseFloat(sel.options[sel.selectedIndex].getAttribute('data-prima'));
-
   await supabaseClient.from('seguros').insert({ user_id: userId, tipo, cobertura, prima_mensual: prima });
   reproducirSonido();
   if (window.toast) toast.success('Poliza contratada', 'Seguro de ' + tipo + ' activo');
@@ -1451,6 +1377,7 @@ function barrasCategoriaBiz(mapa, total, color) {
       '<div style="width:100%; height:8px; background:var(--bg-soft); border-radius:100px; overflow:hidden;"><div style="height:100%; width:' + pct + '%; background:' + color + '; border-radius:100px;"></div></div></div>';
   }).join('');
 }
+
 
 async function generarRecordatoriosObligacionesBiz(obligaciones, hoy, userId) {
   const hoyDate = new Date(hoy + 'T00:00:00');
@@ -1502,17 +1429,12 @@ async function renderFlowBusiness(tab) {
 
   // Recordatorios locales: una notificación por obligación y día, sin duplicar cada render.
   await generarRecordatoriosObligacionesBiz(obls, hoy, userId);
-
   const tendenciaBiz = [];
   for (let i = 5; i >= 0; i--) {
     const d = new Date(Number(bizMes.slice(0,4)), Number(bizMes.slice(5,7)) - 1 - i, 1);
     const clave = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
     const grupo = todosMovs.filter(m => String(m.fecha).slice(0, 7) === clave);
-    tendenciaBiz.push({
-      mes: clave,
-      ingresos: grupo.filter(m => m.tipo === 'ingreso').reduce((s,m) => s + Number(m.monto || 0), 0),
-      gastos: grupo.filter(m => m.tipo !== 'ingreso').reduce((s,m) => s + Number(m.monto || 0), 0)
-    });
+    tendenciaBiz.push({ mes: clave, ingresos: grupo.filter(m => m.tipo === 'ingreso').reduce((s,m) => s + Number(m.monto || 0), 0), gastos: grupo.filter(m => m.tipo !== 'ingreso').reduce((s,m) => s + Number(m.monto || 0), 0) });
   }
 
   const alertaTablas = tablasFaltan
@@ -1520,10 +1442,11 @@ async function renderFlowBusiness(tab) {
     : '';
 
   // ---- Encabezado + selector de mes ----
-  let html = alertaTablas + '<div class="app-section" style="background: linear-gradient(135deg, #EFF6FF 0%, #F0FDF4 100%); border: 2px solid #2563EB; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">' +
-    '<div><div style="font-size:18px; font-weight:800; color:var(--dark); margin-bottom:4px;">FIN-BIZ · Gestión de tu negocio</div>' +
-    '<div style="font-size:14px; color:var(--text-light);">Registra ingresos y gastos, controla tus obligaciones y mira cómo va tu negocio.</div></div>' +
-    '<div><label class="app-form-label" style="margin-bottom:4px;">Mes</label><input class="app-form-input" type="month" value="' + bizMes + '" onchange="cambiarMesBiz(this.value)"></div>' +
+  let html = alertaTablas +
+    '<div class="app-section" style="background: linear-gradient(135deg, #EFF6FF 0%, #F0FDF4 100%); border: 2px solid #2563EB; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">' +
+      '<div><div style="font-size:18px; font-weight:800; color:var(--dark); margin-bottom:4px;">FIN-BIZ · Gestión de tu negocio</div>' +
+      '<div style="font-size:14px; color:var(--text-light);">Registra ingresos y gastos, controla tus obligaciones y mira cómo va tu negocio.</div></div>' +
+      '<div><label class="app-form-label" style="margin-bottom:4px;">Mes</label><input class="app-form-input" type="month" value="' + bizMes + '" onchange="cambiarMesBiz(this.value)"></div>' +
     '</div>';
 
   // ---- Pestañas ----
@@ -1533,85 +1456,80 @@ async function renderFlowBusiness(tab) {
     '<button class="app-tab' + act('movimientos') + '" data-tab="biz-movimientos">Movimientos</button>' +
     '<button class="app-tab' + act('obligaciones') + '" data-tab="biz-obligaciones">Obligaciones' + (vencidas.length > 0 ? ' 🔴' : '') + '</button>' +
     '<button class="app-tab' + act('cuentas') + '" data-tab="biz-cuentas">Mis cuentas</button>' +
-    '</div>';
+  '</div>';
 
   // ---- TAB RESUMEN ----
   html += '<div class="app-tab-content' + act('resumen') + '" id="tab-biz-resumen">' +
     '<div class="dash-grid-2col">' +
-    '<div class="widget-metric"><div class="widget-icon green">📈</div><div class="widget-info"><div class="label">Ingresos del mes</div><div class="value text-green">' + formatearDinero(ingresos) + '</div></div></div>' +
-    '<div class="widget-metric"><div class="widget-icon red">📉</div><div class="widget-info"><div class="label">Gastos del mes</div><div class="value text-red">' + formatearDinero(gastos) + '</div></div></div>' +
-    '<div class="widget-metric"><div class="widget-icon blue">💵</div><div class="widget-info"><div class="label">Utilidad del mes</div><div class="value ' + (utilidad >= 0 ? 'text-green' : 'text-red') + '">' + formatearDinero(utilidad) + '</div></div></div>' +
-    '<div class="widget-metric"><div class="widget-icon yellow">📊</div><div class="widget-info"><div class="label">Margen</div><div class="value">' + (ingresos > 0 ? margen + '%' : '-') + '</div></div></div>' +
+      '<div class="widget-metric"><div class="widget-icon green">📈</div><div class="widget-info"><div class="label">Ingresos del mes</div><div class="value text-green">' + formatearDinero(ingresos) + '</div></div></div>' +
+      '<div class="widget-metric"><div class="widget-icon red">📉</div><div class="widget-info"><div class="label">Gastos del mes</div><div class="value text-red">' + formatearDinero(gastos) + '</div></div></div>' +
+      '<div class="widget-metric"><div class="widget-icon blue">💵</div><div class="widget-info"><div class="label">Utilidad del mes</div><div class="value ' + (utilidad >= 0 ? 'text-green' : 'text-red') + '">' + formatearDinero(utilidad) + '</div></div></div>' +
+      '<div class="widget-metric"><div class="widget-icon yellow">📊</div><div class="widget-info"><div class="label">Margen</div><div class="value">' + (ingresos > 0 ? margen + '%' : '-') + '</div></div></div>' +
     '</div>' +
     '<div class="dash-grid-2col">' +
-    '<div class="app-section"><div class="app-section-title">Ingresos por categoría</div>' + barrasCategoriaBiz(porCatIng, ingresos, '#10B981') + '</div>' +
-    '<div class="app-section"><div class="app-section-title">Gastos por categoría</div>' + barrasCategoriaBiz(porCatGas, gastos, '#EF4444') + '</div>' +
+      '<div class="app-section"><div class="app-section-title">Ingresos por categoría</div>' + barrasCategoriaBiz(porCatIng, ingresos, '#10B981') + '</div>' +
+      '<div class="app-section"><div class="app-section-title">Gastos por categoría</div>' + barrasCategoriaBiz(porCatGas, gastos, '#EF4444') + '</div>' +
     '</div>' +
     '<div class="app-section"><div class="app-section-title">Evolución de los últimos seis meses</div><p class="fin-muted">Comparación descriptiva de ingresos y gastos registrados. No representa una predicción.</p>' +
-    '<div class="fin-trend-list">' + tendenciaBiz.map(t => {
-      const max = Math.max(1, ...tendenciaBiz.flatMap(x => [x.ingresos, x.gastos]));
-      const nombre = new Date(Number(t.mes.slice(0,4)), Number(t.mes.slice(5,7))-1, 1).toLocaleDateString('es-CO', {month:'short', year:'2-digit'});
-      return '<div class="fin-trend-row"><strong>' + escapeHtml(nombre) + '</strong><div class="fin-trend-bars"><span class="fin-bar-income" style="width:' + Math.max(1, t.ingresos / max * 100) + '%" title="Ingresos: ' + formatearDinero(t.ingresos) + '"></span><span class="fin-bar-expense" style="width:' + Math.max(1, t.gastos / max * 100) + '%" title="Gastos: ' + formatearDinero(t.gastos) + '"></span></div><small>+' + formatearDinero(t.ingresos) + ' / −' + formatearDinero(t.gastos) + '</small></div>';
-    }).join('') + '</div><div class="fin-legend"><span>Ingresos</span><span>Gastos</span></div></div>' +
+      '<div class="fin-trend-list">' + tendenciaBiz.map(t => { const max = Math.max(1, ...tendenciaBiz.flatMap(x => [x.ingresos, x.gastos])); const nombre = new Date(Number(t.mes.slice(0,4)), Number(t.mes.slice(5,7))-1, 1).toLocaleDateString('es-CO', {month:'short', year:'2-digit'}); return '<div class="fin-trend-row"><strong>' + escapeHtml(nombre) + '</strong><div class="fin-trend-bars"><span class="fin-bar-income" style="width:' + Math.max(1, t.ingresos / max * 100) + '%" title="Ingresos: ' + formatearDinero(t.ingresos) + '"></span><span class="fin-bar-expense" style="width:' + Math.max(1, t.gastos / max * 100) + '%" title="Gastos: ' + formatearDinero(t.gastos) + '"></span></div><small>+' + formatearDinero(t.ingresos) + ' / −' + formatearDinero(t.gastos) + '</small></div>'; }).join('') + '</div><div class="fin-legend"><span>Ingresos</span><span>Gastos</span></div></div>' +
     '<div class="app-section"><div class="app-section-title">Obligaciones pendientes</div>' +
-    (pendientes.length === 0
-      ? '<p style="color:var(--text-light);">No tienes obligaciones pendientes. 🎉</p>'
-      : '<div style="margin-bottom:12px; font-size:14px; color:var(--text);">Total por pagar: <strong>' + formatearDinero(totalPendiente) + '</strong>' +
-        (vencidas.length > 0 ? ' · <span style="color:var(--red); font-weight:700;">' + vencidas.length + ' vencida(s)</span>' : '') + '</div>' +
-        pendientes.slice(0, 4).map(o => {
-          const venc = o.fecha_vencimiento < hoy;
-          return '<div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); font-size:14px;"><span>' + escapeHtml(o.nombre) + ' <span style="color:' + (venc ? 'var(--red)' : 'var(--text-light)') + '; font-size:12px;">· vence ' + o.fecha_vencimiento + '</span></span><strong>' + formatearDinero(o.monto) + '</strong></div>';
-        }).join('')) +
+      (pendientes.length === 0
+        ? '<p style="color:var(--text-light);">No tienes obligaciones pendientes. 🎉</p>'
+        : '<div style="margin-bottom:12px; font-size:14px; color:var(--text);">Total por pagar: <strong>' + formatearDinero(totalPendiente) + '</strong>' + (vencidas.length > 0 ? ' · <span style="color:var(--red); font-weight:700;">' + vencidas.length + ' vencida(s)</span>' : '') + '</div>' +
+          pendientes.slice(0, 4).map(o => {
+            const venc = o.fecha_vencimiento < hoy;
+            return '<div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); font-size:14px;"><span>' + escapeHtml(o.nombre) + ' <span style="color:' + (venc ? 'var(--red)' : 'var(--text-light)') + '; font-size:12px;">· vence ' + o.fecha_vencimiento + '</span></span><strong>' + formatearDinero(o.monto) + '</strong></div>';
+          }).join('')) +
     '</div>' +
     '<div style="font-size:12px; color:var(--text-light); margin-top:8px;">FIN-BIZ es una herramienta de organización. No es un sistema contable ni reemplaza tus obligaciones contables o tributarias.</div>' +
-    '</div>';
+  '</div>';
 
   // ---- TAB MOVIMIENTOS ----
   html += '<div class="app-tab-content' + act('movimientos') + '" id="tab-biz-movimientos">' +
     '<div class="app-section"><div class="app-section-title">Registrar movimiento</div>' +
-    '<div class="app-form-group"><label class="app-form-label">Tipo</label><select class="app-form-select" id="bizTipo" onchange="cambiarTipoBiz()"><option value="ingreso">🟢 Ingreso</option><option value="gasto">🔴 Gasto</option></select></div>' +
-    '<div class="app-form-group"><label class="app-form-label">Categoría</label><select class="app-form-select" id="bizCategoria">' + opcionesCategoriaBiz('ingreso') + '</select></div>' +
-    '<div class="app-form-group"><label class="app-form-label">Monto (COP)</label><input class="app-form-input" type="number" id="bizMonto" min="1" placeholder="150000"></div>' +
-    '<div class="app-form-group"><label class="app-form-label">Fecha</label><input class="app-form-input" type="date" id="bizFecha" value="' + hoy + '"></div>' +
-    '<div class="app-form-group"><label class="app-form-label">Descripción (opcional)</label><input class="app-form-input" type="text" id="bizDescripcion" maxlength="80" placeholder="Venta de pedido #12"></div>' +
-    '<button class="btn-primary btn-large" onclick="guardarMovimientoBiz()">Guardar movimiento</button>' +
+      '<div class="app-form-group"><label class="app-form-label">Tipo</label><select class="app-form-select" id="bizTipo" onchange="cambiarTipoBiz()"><option value="ingreso">🟢 Ingreso</option><option value="gasto">🔴 Gasto</option></select></div>' +
+      '<div class="app-form-group"><label class="app-form-label">Categoría</label><select class="app-form-select" id="bizCategoria">' + opcionesCategoriaBiz('ingreso') + '</select></div>' +
+      '<div class="app-form-group"><label class="app-form-label">Monto (COP)</label><input class="app-form-input" type="number" id="bizMonto" min="1" placeholder="150000"></div>' +
+      '<div class="app-form-group"><label class="app-form-label">Fecha</label><input class="app-form-input" type="date" id="bizFecha" value="' + hoy + '"></div>' +
+      '<div class="app-form-group"><label class="app-form-label">Descripción (opcional)</label><input class="app-form-input" type="text" id="bizDescripcion" maxlength="80" placeholder="Venta de pedido #12"></div>' +
+      '<button class="btn-primary btn-large" onclick="guardarMovimientoBiz()">Guardar movimiento</button>' +
     '</div>' +
     '<div class="app-section"><div class="app-section-title">Movimientos de ' + bizMes + '</div>' +
-    (movsMes.length === 0
-      ? '<p style="color:var(--text-light);">No hay movimientos este mes.</p>'
-      : '<div class="table-wrap"><table class="app-table"><thead><tr><th>Fecha</th><th>Categoría</th><th>Descripción</th><th style="text-align:right;">Monto</th><th></th></tr></thead><tbody>' +
-        movsMes.map(m => {
-          const esIng = m.tipo === 'ingreso';
-          return '<tr><td>' + m.fecha + '</td><td>' + (esIng ? '🟢 ' : '🔴 ') + escapeHtml(m.categoria) + '</td><td>' + escapeHtml(m.descripcion || '-') + '</td><td class="' + (esIng ? 'text-green' : 'text-red') + '" style="text-align:right;">' + (esIng ? '+' : '-') + formatearDinero(m.monto) + '</td><td><button class="btn-secondary-sm" onclick="eliminarMovimientoBiz(' + m.id + ')" style="font-size:11px;padding:4px 8px;" aria-label="Eliminar">🗑️</button></td></tr>';
-        }).join('') + '</tbody></table></div>') +
+      (movsMes.length === 0
+        ? '<p style="color:var(--text-light);">No hay movimientos este mes.</p>'
+        : '<div class="table-wrap"><table class="app-table"><thead><tr><th>Fecha</th><th>Categoría</th><th>Descripción</th><th style="text-align:right;">Monto</th><th></th></tr></thead><tbody>' +
+          movsMes.map(m => {
+            const esIng = m.tipo === 'ingreso';
+            return '<tr><td>' + m.fecha + '</td><td>' + (esIng ? '🟢 ' : '🔴 ') + escapeHtml(m.categoria) + '</td><td>' + escapeHtml(m.descripcion || '-') + '</td><td class="' + (esIng ? 'text-green' : 'text-red') + '" style="text-align:right;">' + (esIng ? '+' : '-') + formatearDinero(m.monto) + '</td><td><button class="btn-secondary-sm" onclick="eliminarMovimientoBiz(' + m.id + ')" style="font-size:11px;padding:4px 8px;" aria-label="Eliminar">🗑️</button></td></tr>';
+          }).join('') + '</tbody></table></div>') +
     '</div>' +
-    '</div>';
+  '</div>';
 
   // ---- TAB OBLIGACIONES ----
   html += '<div class="app-tab-content' + act('obligaciones') + '" id="tab-biz-obligaciones">' +
     '<div class="app-section"><div class="app-section-title">Nueva obligación</div>' +
-    '<div class="app-form-group"><label class="app-form-label">Nombre (ej: Arriendo del local, cuota proveedor)</label><input class="app-form-input" type="text" id="oblNombre" maxlength="60"></div>' +
-    '<div class="app-form-group"><label class="app-form-label">Monto (COP)</label><input class="app-form-input" type="number" id="oblMonto" min="1" placeholder="800000"></div>' +
-    '<div class="app-form-group"><label class="app-form-label">Fecha de vencimiento</label><input class="app-form-input" type="date" id="oblFecha" value="' + hoy + '"></div>' +
-    '<button class="btn-primary btn-large" onclick="guardarObligacionBiz()">Guardar obligación</button>' +
+      '<div class="app-form-group"><label class="app-form-label">Nombre (ej: Arriendo del local, cuota proveedor)</label><input class="app-form-input" type="text" id="oblNombre" maxlength="60"></div>' +
+      '<div class="app-form-group"><label class="app-form-label">Monto (COP)</label><input class="app-form-input" type="number" id="oblMonto" min="1" placeholder="800000"></div>' +
+      '<div class="app-form-group"><label class="app-form-label">Fecha de vencimiento</label><input class="app-form-input" type="date" id="oblFecha" value="' + hoy + '"></div>' +
+      '<button class="btn-primary btn-large" onclick="guardarObligacionBiz()">Guardar obligación</button>' +
     '</div>' +
     '<div class="app-section"><div class="app-section-title">Mis obligaciones</div>' +
-    (obls.length === 0
-      ? '<p style="color:var(--text-light);">Aún no registras obligaciones.</p>'
-      : obls.map(o => {
-          const pagada = o.estado === 'pagada';
-          const venc = !pagada && o.fecha_vencimiento < hoy;
-          const badge = pagada ? '<span class="badge badge-green">Pagada</span>' : venc ? '<span class="badge badge-red">Vencida</span>' : '<span class="badge badge-yellow">Pendiente</span>';
-          return '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:14px 0; border-bottom:1px solid var(--border);">' +
-            '<div><div style="font-weight:700; color:var(--dark);">' + escapeHtml(o.nombre) + ' ' + badge + '</div><div style="font-size:13px; color:var(--text-light);">Vence: ' + o.fecha_vencimiento + '</div></div>' +
-            '<div style="display:flex; align-items:center; gap:8px;"><strong style="color:var(--text);">' + formatearDinero(o.monto) + '</strong>' +
-            (pagada ? '' : '<button class="btn-primary" onclick="pagarObligacionBiz(' + o.id + ')">Marcar pagada</button>') +
-            '<button class="btn-secondary-sm" onclick="eliminarObligacionBiz(' + o.id + ')" aria-label="Eliminar">🗑️</button></div></div>';
-        }).join('')) +
+      (obls.length === 0
+        ? '<p style="color:var(--text-light);">Aún no registras obligaciones.</p>'
+        : obls.map(o => {
+            const pagada = o.estado === 'pagada';
+            const venc = !pagada && o.fecha_vencimiento < hoy;
+            const badge = pagada ? '<span class="badge badge-green">Pagada</span>' : venc ? '<span class="badge badge-red">Vencida</span>' : '<span class="badge badge-yellow">Pendiente</span>';
+            return '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:14px 0; border-bottom:1px solid var(--border);">' +
+              '<div><div style="font-weight:700; color:var(--dark);">' + escapeHtml(o.nombre) + ' ' + badge + '</div><div style="font-size:13px; color:var(--text-light);">Vence: ' + o.fecha_vencimiento + '</div></div>' +
+              '<div style="display:flex; align-items:center; gap:8px;"><strong style="color:var(--text);">' + formatearDinero(o.monto) + '</strong>' +
+              (pagada ? '' : '<button class="btn-primary" onclick="pagarObligacionBiz(' + o.id + ')">Marcar pagada</button>') +
+              '<button class="btn-secondary-sm" onclick="eliminarObligacionBiz(' + o.id + ')" aria-label="Eliminar">🗑️</button></div></div>';
+          }).join('')) +
     '</div>' +
-    '</div>';
+  '</div>';
 
-  // ---- TAB CUENTAS EMPRESARIALES ----
+  // ---- TAB CUENTAS EMPRESARIALES (lógica original) ----
   html += '<div class="app-tab-content' + act('cuentas') + '" id="tab-biz-cuentas">' +
     '<div class="app-section"><div class="app-section-title">Cuentas empresariales</div>' +
     (cuentas.length > 0
@@ -1619,21 +1537,19 @@ async function renderFlowBusiness(tab) {
       : '<p style="color:var(--text-light);">No tienes cuentas empresariales.</p>') +
     '</div>' +
     '<div class="app-section"><div class="app-section-title">Crear cuenta</div>' +
-    '<div class="app-form-group"><label class="app-form-label">Nombre del negocio</label><input class="app-form-input" type="text" id="empNombre"></div>' +
-    '<div class="app-form-group"><label class="app-form-label">NIT (obligatorio)</label><input class="app-form-input" type="text" id="empNit"></div>' +
-    '<div class="app-form-group"><label class="app-form-label">Categoria</label><select class="app-form-select" id="empCategoria"><option>E-commerce</option><option>Servicios</option><option>Tecnologia</option><option>Alimentos</option><option>Moda</option><option>Educacion</option><option>Otro</option></select></div>' +
-    '<button class="btn-primary btn-large" onclick="crearEmpresa()">Crear cuenta</button>' +
+      '<div class="app-form-group"><label class="app-form-label">Nombre del negocio</label><input class="app-form-input" type="text" id="empNombre"></div>' +
+      '<div class="app-form-group"><label class="app-form-label">NIT (obligatorio)</label><input class="app-form-input" type="text" id="empNit"></div>' +
+      '<div class="app-form-group"><label class="app-form-label">Categoria</label><select class="app-form-select" id="empCategoria"><option>E-commerce</option><option>Servicios</option><option>Tecnologia</option><option>Alimentos</option><option>Moda</option><option>Educacion</option><option>Otro</option></select></div>' +
+      '<button class="btn-primary btn-large" onclick="crearEmpresa()">Crear cuenta</button>' +
     '</div>' +
-    '</div>';
+  '</div>';
 
   document.getElementById('pageContent').innerHTML = html;
   activarTabs();
 
   // Recuerda la pestaña activa al volver a dibujar
   document.querySelectorAll('.app-tab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      bizTab = btn.getAttribute('data-tab').replace('biz-', '');
-    });
+    btn.addEventListener('click', () => { bizTab = btn.getAttribute('data-tab').replace('biz-', ''); });
   });
 }
 
@@ -1645,22 +1561,13 @@ async function guardarMovimientoBiz() {
   const fecha = document.getElementById('bizFecha').value;
   const descripcion = document.getElementById('bizDescripcion').value.trim();
 
-  if (!monto || monto <= 0) {
-    if (window.toast) toast.error('Monto inválido', 'Ingresa un monto mayor a 0');
-    return;
-  }
-  if (!fecha) {
-    if (window.toast) toast.error('Falta la fecha', 'Selecciona la fecha del movimiento');
-    return;
-  }
+  if (!monto || monto <= 0) { if (window.toast) toast.error('Monto inválido', 'Ingresa un monto mayor a 0'); return; }
+  if (!fecha) { if (window.toast) toast.error('Falta la fecha', 'Selecciona la fecha del movimiento'); return; }
 
   const { error } = await supabaseClient.from('negocio_movimientos').insert({
     user_id: userId, tipo, monto, categoria, descripcion: descripcion || null, fecha
   });
-  if (error) {
-    if (window.toast) toast.error('Error', error.message);
-    return;
-  }
+  if (error) { if (window.toast) toast.error('Error', error.message); return; }
 
   reproducirSonido();
   if (window.toast) toast.success(tipo === 'ingreso' ? 'Ingreso registrado' : 'Gasto registrado', categoria + ' por ' + formatearDinero(monto));
@@ -1672,10 +1579,7 @@ async function eliminarMovimientoBiz(id) {
   if (!confirm('¿Eliminar este movimiento?')) return;
   const userId = localStorage.getItem('user_id');
   const { error } = await supabaseClient.from('negocio_movimientos').delete().eq('id', id).eq('user_id', userId);
-  if (error) {
-    if (window.toast) toast.error('Error', error.message);
-    return;
-  }
+  if (error) { if (window.toast) toast.error('Error', error.message); return; }
   if (window.toast) toast.success('Movimiento eliminado', 'Se quitó del registro');
   renderFlowBusiness('movimientos');
 }
@@ -1686,26 +1590,14 @@ async function guardarObligacionBiz() {
   const monto = parseFloat(document.getElementById('oblMonto').value);
   const fecha = document.getElementById('oblFecha').value;
 
-  if (!nombre) {
-    if (window.toast) toast.error('Falta el nombre', 'Describe la obligación');
-    return;
-  }
-  if (!monto || monto <= 0) {
-    if (window.toast) toast.error('Monto inválido', 'Ingresa un monto mayor a 0');
-    return;
-  }
-  if (!fecha) {
-    if (window.toast) toast.error('Falta la fecha', 'Selecciona la fecha de vencimiento');
-    return;
-  }
+  if (!nombre) { if (window.toast) toast.error('Falta el nombre', 'Describe la obligación'); return; }
+  if (!monto || monto <= 0) { if (window.toast) toast.error('Monto inválido', 'Ingresa un monto mayor a 0'); return; }
+  if (!fecha) { if (window.toast) toast.error('Falta la fecha', 'Selecciona la fecha de vencimiento'); return; }
 
   const { error } = await supabaseClient.from('negocio_obligaciones').insert({
     user_id: userId, nombre, monto, fecha_vencimiento: fecha, estado: 'pendiente'
   });
-  if (error) {
-    if (window.toast) toast.error('Error', error.message);
-    return;
-  }
+  if (error) { if (window.toast) toast.error('Error', error.message); return; }
 
   await crearNotificacion(userId, '📌 Obligación registrada', nombre + ' por ' + formatearDinero(monto) + ', vence el ' + fecha + '.', 'info');
   if (window.toast) toast.success('Obligación guardada', nombre);
@@ -1715,23 +1607,16 @@ async function guardarObligacionBiz() {
 async function pagarObligacionBiz(id) {
   const userId = localStorage.getItem('user_id');
   const { data: obl } = await supabaseClient.from('negocio_obligaciones').select('*').eq('id', id).eq('user_id', userId).single();
-  if (!obl) {
-    if (window.toast) toast.error('No encontrada', 'La obligación no existe');
-    return;
-  }
+  if (!obl) { if (window.toast) toast.error('No encontrada', 'La obligación no existe'); return; }
 
-  const { error } = await supabaseClient.from('negocio_obligaciones')
-    .update({ estado: 'pagada' }).eq('id', id).eq('user_id', userId);
-  if (error) {
-    if (window.toast) toast.error('Error', error.message);
-    return;
-  }
+  const { error } = await supabaseClient.from('negocio_obligaciones').update({ estado: 'pagada' }).eq('id', id).eq('user_id', userId);
+  if (error) { if (window.toast) toast.error('Error', error.message); return; }
 
   // Opcional: registrarla también como gasto del negocio
   if (confirm('¿Quieres registrar este pago también como gasto del negocio?')) {
     const { error: errorMovimiento } = await supabaseClient.from('negocio_movimientos').insert({
-      user_id: userId, tipo: 'gasto', monto: Number(obl.monto),
-      categoria: 'Obligaciones', descripcion: obl.nombre, fecha: formatoFechaISO(new Date())
+      user_id: userId, tipo: 'gasto', monto: Number(obl.monto), categoria: 'Obligaciones',
+      descripcion: obl.nombre, fecha: formatoFechaISO(new Date())
     });
     if (errorMovimiento && window.toast) toast.warning('Obligación pagada, gasto no registrado', errorMovimiento.message);
   }
@@ -1745,10 +1630,7 @@ async function eliminarObligacionBiz(id) {
   if (!confirm('¿Eliminar esta obligación?')) return;
   const userId = localStorage.getItem('user_id');
   const { error } = await supabaseClient.from('negocio_obligaciones').delete().eq('id', id).eq('user_id', userId);
-  if (error) {
-    if (window.toast) toast.error('Error', error.message);
-    return;
-  }
+  if (error) { if (window.toast) toast.error('Error', error.message); return; }
   if (window.toast) toast.success('Obligación eliminada', 'Se quitó de la lista');
   renderFlowBusiness('obligaciones');
 }
@@ -1758,29 +1640,14 @@ async function crearEmpresa() {
   const nombre = document.getElementById('empNombre').value.trim();
   const nit = document.getElementById('empNit').value.trim();
   const categoria = document.getElementById('empCategoria').value;
-
-  if (!nombre) {
-    if (window.toast) toast.error('Falta nombre', 'Escribe el nombre del negocio');
-    return;
-  }
-  if (!nit) {
-    if (window.toast) toast.error('Falta NIT', 'El NIT es obligatorio');
-    return;
-  }
-
-  const { error } = await supabaseClient.from('cuentas_empresariales').insert({
-    user_id: userId, nombre_negocio: nombre, nit, categoria, saldo: 0
-  });
-  if (error) {
-    if (window.toast) toast.error('No se pudo crear la cuenta', error.message);
-    return;
-  }
-
+  if (!nombre) { if (window.toast) toast.error('Falta nombre', 'Escribe el nombre del negocio'); return; }
+  if (!nit) { if (window.toast) toast.error('Falta NIT', 'El NIT es obligatorio'); return; }
+  const { error } = await supabaseClient.from('cuentas_empresariales').insert({ user_id: userId, nombre_negocio: nombre, nit, categoria, saldo: 0 });
+  if (error) { if (window.toast) toast.error('No se pudo crear la cuenta', error.message); return; }
   reproducirSonido();
   if (window.toast) toast.success('Cuenta empresarial creada', nombre);
   renderFlowBusiness('cuentas');
 }
-
 // ============ NEXUSANALYTICS ============
 
 async function renderFlowAnalytics() {
@@ -1788,10 +1655,7 @@ async function renderFlowAnalytics() {
   const { data: movs } = await supabaseClient.from('movimientos').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(200);
 
   let ingresos = 0, egresos = 0;
-  if (movs) movs.forEach(m => {
-    if (m.tipo === 'ingreso') ingresos += Number(m.monto);
-    else egresos += Number(m.monto);
-  });
+  if (movs) movs.forEach(m => { if (m.tipo === 'ingreso') ingresos += Number(m.monto); else egresos += Number(m.monto); });
   const balance = ingresos - egresos;
 
   let html = '<div class="dash-grid-2col">' +
@@ -1801,6 +1665,7 @@ async function renderFlowAnalytics() {
     '<div class="widget-metric"><div class="widget-icon yellow">📊</div><div class="widget-info"><div class="label">Movimientos</div><div class="value">' + (movs ? movs.length : 0) + '</div></div></div></div>';
 
   html += '<div class="app-section"><div class="app-section-title">Historial completo</div>';
+
   if (movs && movs.length > 0) {
     html += '<div class="table-wrap"><table class="app-table"><thead><tr><th>Fecha</th><th>Tipo</th><th>Descripcion</th><th style="text-align:right;">Monto</th></tr></thead><tbody>';
     movs.slice(0, 30).forEach(m => {
@@ -1812,8 +1677,8 @@ async function renderFlowAnalytics() {
   } else {
     html += '<p style="color:var(--text-light);">No hay movimientos.</p>';
   }
-  html += '</div>';
 
+  html += '</div>';
   document.getElementById('pageContent').innerHTML = html;
 }
 
@@ -1882,6 +1747,7 @@ async function solicitarActivo(id, nombre, precio, tipo) {
   if (window.toast) toast.info('Procesando...', 'Registrando tu solicitud de activo circular');
 
   const userId = localStorage.getItem('user_id');
+
   await supabaseClient.from('movimientos').insert({
     user_id: userId,
     tipo: 'egreso',
@@ -1890,8 +1756,10 @@ async function solicitarActivo(id, nombre, precio, tipo) {
   });
 
   await crearNotificacion(userId, '♻️ Solicitud Recibida', 'Tu solicitud para ' + nombre + ' está en revisión.', 'success');
+
   reproducirSonido();
   if (window.toast) toast.success('¡Solicitud Exitosa!', 'Pronto un asesor te contactará para coordinar la entrega.');
+
   navegarA('dashboard');
 }
 
@@ -1903,7 +1771,6 @@ async function solicitarActivo(id, nombre, precio, tipo) {
 //  4. Cuota fija con sistema francés (amortización) + seguro de vida deudores.
 //  5. Si pide más de lo que puede pagar -> contraoferta por el monto máximo aprobable.
 // Los emprendedores NO usan este motor: conservan su lógica propia (Familia NEXAR).
-
 const POLITICA_NATURAL = {
   SMMLV: 1750905,              // Salario mínimo 2026 (Decreto 1469 de 2025)
   TASA_USURA_EA: 28.59,        // Usura consumo y ordinario, octubre 2026 (Superfinanciera). CAMBIA CADA MES: actualizar
@@ -1955,7 +1822,6 @@ function generarPlanAmortizacion(monto, tasaMensual, n, seguroMensual) {
   const cuotaBase = Math.round(cuotaFrancesa(monto, tasaMensual, n));
   const hoy = new Date();
   const dia = Math.min(hoy.getDate(), 28);
-
   for (let k = 1; k <= n; k++) {
     const intereses = Math.round(saldo * tasaMensual);
     let capital = cuotaBase - intereses;
@@ -1994,10 +1860,7 @@ function calcularScoreNatural(p) {
 
   // 4. Endeudamiento actual, antes del nuevo crédito (máx. 200)
   const endeudamientoActual = p.ingresos > 0 ? p.obligaciones / p.ingresos : 1;
-  const endeudamiento = endeudamientoActual <= 0.10 ? 200
-    : endeudamientoActual <= 0.20 ? 160
-    : endeudamientoActual <= 0.30 ? 100
-    : endeudamientoActual <= 0.40 ? 40 : 0;
+  const endeudamiento = endeudamientoActual <= 0.10 ? 200 : endeudamientoActual <= 0.20 ? 160 : endeudamientoActual <= 0.30 ? 100 : endeudamientoActual <= 0.40 ? 40 : 0;
 
   return {
     score: historial + estabilidad + ingresos + endeudamiento,
@@ -2016,8 +1879,8 @@ function evaluarCreditoNatural(p) {
   const r = {
     decision: 'RECHAZADO', contraoferta: false, motivos: motivos,
     score: 0, categoria: null, tasaEA: null, tasaMensual: null, plazoMeses: n,
-    monto_aprobado: 0, montoMaximo: 0, cuotaMaxima: 0, cuotaPedida: 0,
-    cuotaBase: 0, seguro: 0, cuotaTotal: 0, totalPagar: 0, totalIntereses: 0,
+    monto_aprobado: 0, montoMaximo: 0, cuotaMaxima: 0,
+    cuotaPedida: 0, cuotaBase: 0, seguro: 0, cuotaTotal: 0, totalPagar: 0, totalIntereses: 0,
     endeudamientoPost: null, obligaciones: obligaciones
   };
 
@@ -2035,14 +1898,10 @@ function evaluarCreditoNatural(p) {
   if (p.monto > P.MONTO_MAX) motivos.push('El monto máximo por solicitud es ' + formatearPesos(P.MONTO_MAX) + '.');
 
   // --- Score y categoría ---
-  const sc = calcularScoreNatural({
-    ingresos: p.ingresos, obligaciones: obligaciones, historial: p.historial,
-    vinculacion: p.vinculacion, antiguedadMeses: p.antiguedadMeses, creditosPagados: p.creditosPagados
-  });
+  const sc = calcularScoreNatural({ ingresos: p.ingresos, obligaciones: obligaciones, historial: p.historial, vinculacion: p.vinculacion, antiguedadMeses: p.antiguedadMeses, creditosPagados: p.creditosPagados });
   r.score = sc.score;
   const cat = P.CATEGORIAS.find(c => sc.score >= c.scoreMin) || null;
   if (!cat) motivos.push('Tu perfil de riesgo (score ' + sc.score + ') no alcanza el mínimo de ' + P.SCORE_MINIMO + ' puntos.');
-
   const catRef = cat || P.CATEGORIAS[P.CATEGORIAS.length - 1];
   r.categoria = cat ? cat.nombre : null;
   r.tasaEA = tasaAplicablePorCategoria(catRef);
@@ -2051,7 +1910,6 @@ function evaluarCreditoNatural(p) {
   // --- Capacidad de pago ---
   const factorCuota = cuotaFrancesa(1, r.tasaMensual, n) + P.SEGURO_VIDA_MENSUAL; // cuota total por cada peso prestado
   r.cuotaPedida = Math.round(p.monto * factorCuota);
-
   const cuotaMaxima = Math.max(0, p.ingresos * P.LIMITE_ENDEUDAMIENTO - obligaciones);
   r.cuotaMaxima = Math.round(cuotaMaxima);
   r.montoMaximo = Math.max(0, Math.min(P.MONTO_MAX, Math.floor(cuotaMaxima / factorCuota / 10000) * 10000));
@@ -2064,12 +1922,9 @@ function evaluarCreditoNatural(p) {
       r.monto_aprobado = r.montoMaximo;
       r.contraoferta = true;
     } else {
-      motivos.push('Tus ingresos no alcanzan para asumir una nueva cuota: tus obligaciones ya usan ' +
-        Math.round((obligaciones / p.ingresos) * 100) + '% de tus ingresos y el límite de endeudamiento es ' +
-        Math.round(P.LIMITE_ENDEUDAMIENTO * 100) + '%.');
+      motivos.push('Tus ingresos no alcanzan para asumir una nueva cuota: tus obligaciones ya usan ' + Math.round((obligaciones / p.ingresos) * 100) + '% de tus ingresos y el límite de endeudamiento es ' + Math.round(P.LIMITE_ENDEUDAMIENTO * 100) + '%.');
     }
   }
-
   if (motivos.length > 0) return r;
 
   // --- Condiciones finales del crédito aprobado ---
@@ -2107,20 +1962,16 @@ function previsualizarCreditoNatural() {
   const box = document.getElementById('preapNatural');
   const p = leerFormularioNatural();
   if (!box || !p) return;
-
   const ev = evaluarCreditoNatural(p);
   const P = POLITICA_NATURAL;
 
   let clase, titulo;
   if (ev.decision === 'APROBADO' && !ev.contraoferta) {
-    clase = 'alert-success';
-    titulo = '🟢 Preaprobado: la cuota cabe en tu presupuesto';
+    clase = 'alert-success'; titulo = '🟢 Preaprobado: la cuota cabe en tu presupuesto';
   } else if (ev.decision === 'APROBADO') {
-    clase = 'alert-warning';
-    titulo = '🟡 Podemos aprobarte hasta ' + formatearPesos(ev.montoMaximo) + ' con tu capacidad de pago';
+    clase = 'alert-warning'; titulo = '🟡 Podemos aprobarte hasta ' + formatearPesos(ev.montoMaximo) + ' con tu capacidad de pago';
   } else {
-    clase = 'alert-error';
-    titulo = '🔴 Con estos datos no podríamos aprobar el crédito';
+    clase = 'alert-error'; titulo = '🔴 Con estos datos no podríamos aprobar el crédito';
   }
 
   const cuotaMostrada = ev.decision === 'APROBADO' ? ev.cuotaTotal : ev.cuotaPedida;
@@ -2130,8 +1981,7 @@ function previsualizarCreditoNatural() {
   if (ev.motivos.length > 0) {
     html += '<ul style="margin:0 0 8px 18px;font-size:13px;">' + ev.motivos.map(m => '<li>' + m + '</li>').join('') + '</ul>';
   }
-  html += lineaObligaciones(ev) +
-    '<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));gap:10px;margin-top:8px;">' +
+  html += lineaObligaciones(ev) + '<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));gap:10px;margin-top:8px;">' +
     celda('Cuota mensual (incluye seguro)', formatearPesos(cuotaMostrada)) +
     celda('Tasa', ev.tasaEA.toFixed(2).replace('.', ',') + '% E.A. (' + (ev.tasaMensual * 100).toFixed(2).replace('.', ',') + '% mensual)') +
     celda('Plazo', ev.plazoMeses + ' cuotas mensuales') +
@@ -2140,14 +1990,12 @@ function previsualizarCreditoNatural() {
     celda('Categoría de riesgo / Score', (ev.categoria || 'No aplica') + ' / ' + ev.score) +
     '</div>' +
     '<div style="font-size:11px;color:var(--text-light);margin-top:10px;">Tasa máxima legal (usura) vigente: ' + P.TASA_USURA_EA.toFixed(2).replace('.', ',') + '% E.A. (Superfinanciera, octubre 2026). La tasa que te ofrecemos siempre está por debajo. El seguro de vida deudores (' + (P.SEGURO_VIDA_MENSUAL * 100).toFixed(2).replace('.', ',') + '% mensual) está incluido en la cuota.</div></div>';
-
   box.innerHTML = html;
 }
 
 async function solicitarCreditoNatural() {
   const p = leerFormularioNatural();
   if (!p) return;
-
   const userId = localStorage.getItem('user_id');
   const tipo = document.getElementById('credTipo').value;
 
@@ -2176,7 +2024,6 @@ async function procesarResultadoCredito(p, ev, tipo, repintar, idPanel) {
       monto_aprobado: 0, tasa_sugerida: ev.tasaEA
     });
     if (errRech) console.error('No se pudo registrar la solicitud rechazada:', errRech.message);
-
     await crearNotificacion(userId, '❌ Solicitud de crédito no aprobada', ev.motivos[0] || 'No cumples la política de crédito.', 'warning');
     repintar();
     const box = document.getElementById(idPanel);
@@ -2210,10 +2057,7 @@ async function procesarResultadoCredito(p, ev, tipo, repintar, idPanel) {
     ingresos_mensuales: p.ingresos, score: ev.score, decision: 'APROBADO',
     monto_aprobado: ev.monto_aprobado, tasa_sugerida: ev.tasaEA
   }).select().single();
-  if (errSol) {
-    if (window.toast) toast.error('Error en solicitud', errSol.message);
-    return;
-  }
+  if (errSol) { if (window.toast) toast.error('Error en solicitud', errSol.message); return; }
 
   // 2. Crédito
   const { data: credito, error: errCred } = await supabaseClient.from('creditos').insert({
@@ -2222,10 +2066,7 @@ async function procesarResultadoCredito(p, ev, tipo, repintar, idPanel) {
     valor_cuota: valorCuota, total_intereses: totalIntereses, total_pagar: totalPagar,
     saldo_pendiente: totalPagar, estado: 'activo', cuotas_pagadas: 0
   }).select().single();
-  if (errCred) {
-    if (window.toast) toast.error('Error en crédito', errCred.message);
-    return;
-  }
+  if (errCred) { if (window.toast) toast.error('Error en crédito', errCred.message); return; }
 
   // 3. Plan de pagos (tabla 'cuotas'; si la tabla no existe el contrato calcula el plan al generarse)
   const filasCuotas = plan.map(c => ({
@@ -2271,7 +2112,6 @@ function lineaObligaciones(ev) {
 //  3. Capacidad de pago: (cuotas actuales + cuota nueva) <= límite del producto sobre los ingresos del negocio.
 //  4. Cuota fija (sistema francés) + seguro. Si pide más de lo que puede pagar -> contraoferta.
 // Los montos, plazos, tasas y límites son parámetros de referencia del portafolio FINNEX: ajústalos aquí.
-
 const POLITICA_EMPRENDEDOR = {
   INGRESO_MINIMO_SMMLV: 1,
   SEGURO_VIDA_MENSUAL: 0.0005,
@@ -2336,7 +2176,7 @@ function calcularScoreEmprendedor(p) {
   return { score: historial + antiguedad + ingresos + endeudamiento };
 }
 
-// Evaluación completa (función pura). Devuelve la misma forma que evaluarCreditoNatural.
+// Evaluación completa (función pura: no toca la base de datos ni el DOM). Devuelve la misma forma que evaluarCreditoNatural.
 function evaluarCreditoEmprendedor(p) {
   const P = POLITICA_EMPRENDEDOR;
   const SMMLV = POLITICA_NATURAL.SMMLV;
@@ -2348,15 +2188,11 @@ function evaluarCreditoEmprendedor(p) {
   const r = {
     decision: 'RECHAZADO', contraoferta: false, motivos: motivos,
     score: 0, categoria: null, tasaEA: 0, tasaMensual: 0, plazoMeses: n,
-    monto_aprobado: 0, montoMaximo: 0, cuotaMaxima: 0, cuotaPedida: 0,
-    cuotaBase: 0, seguro: 0, cuotaTotal: 0, totalPagar: 0, totalIntereses: 0,
+    monto_aprobado: 0, montoMaximo: 0, cuotaMaxima: 0,
+    cuotaPedida: 0, cuotaBase: 0, seguro: 0, cuotaTotal: 0, totalPagar: 0, totalIntereses: 0,
     endeudamientoPost: null, obligaciones: obligaciones, limite: prod ? prod.limite : 0
   };
-
-  if (!prod) {
-    motivos.push('Selecciona un producto válido.');
-    return r;
-  }
+  if (!prod) { motivos.push('Selecciona un producto válido.'); return r; }
 
   // --- Reglas de exclusión ---
   if (!p.verificado) motivos.push('Debes verificar tu identidad (KYC) en el menú Verificación antes de solicitar un crédito.');
@@ -2372,14 +2208,10 @@ function evaluarCreditoEmprendedor(p) {
   if (prod.plazos.indexOf(n) === -1) motivos.push('El plazo para ' + p.producto + ' debe ser de ' + prod.plazos.join(', ') + ' meses.');
 
   // --- Score y categoría ---
-  const sc = calcularScoreEmprendedor({
-    ingresos: p.ingresos, obligaciones: obligaciones, historial: p.historial,
-    mesesNegocio: p.mesesNegocio, creditosPagados: p.creditosPagados
-  });
+  const sc = calcularScoreEmprendedor({ ingresos: p.ingresos, obligaciones: obligaciones, historial: p.historial, mesesNegocio: p.mesesNegocio, creditosPagados: p.creditosPagados });
   r.score = sc.score;
   const cat = P.CATEGORIAS.find(c => sc.score >= c.scoreMin) || null;
   if (!cat) motivos.push('Tu perfil de riesgo (score ' + sc.score + ') no alcanza el mínimo de ' + P.SCORE_MINIMO + ' puntos.');
-
   const catRef = cat || P.CATEGORIAS[P.CATEGORIAS.length - 1];
   r.categoria = cat ? cat.nombre : null;
   r.tasaEA = prod.tasas[catRef.nombre];
@@ -2388,12 +2220,9 @@ function evaluarCreditoEmprendedor(p) {
   // --- Capacidad de pago ---
   const factorCuota = cuotaFrancesa(1, r.tasaMensual, n) + P.SEGURO_VIDA_MENSUAL; // cuota total por cada peso prestado
   r.cuotaPedida = Math.round(p.monto * factorCuota);
-
   const cuotaMaxima = Math.max(0, p.ingresos * prod.limite - obligaciones);
   r.cuotaMaxima = Math.round(cuotaMaxima);
-  r.montoMaximo = factorCuota > 0
-    ? Math.max(0, Math.min(prod.montoMax, Math.floor(cuotaMaxima / factorCuota / 10000) * 10000))
-    : 0;
+  r.montoMaximo = factorCuota > 0 ? Math.max(0, Math.min(prod.montoMax, Math.floor(cuotaMaxima / factorCuota / 10000) * 10000)) : 0;
   r.endeudamientoPost = p.ingresos > 0 ? (obligaciones + r.cuotaPedida) / p.ingresos : null;
 
   if (motivos.length === 0) {
@@ -2403,12 +2232,9 @@ function evaluarCreditoEmprendedor(p) {
       r.monto_aprobado = r.montoMaximo;
       r.contraoferta = true;
     } else {
-      motivos.push('Los ingresos de tu negocio no alcanzan para asumir una nueva cuota: tus obligaciones ya usan ' +
-        Math.round((obligaciones / p.ingresos) * 100) + '% de tus ingresos y el límite para este producto es ' +
-        Math.round(prod.limite * 100) + '%.');
+      motivos.push('Los ingresos de tu negocio no alcanzan para asumir una nueva cuota: tus obligaciones ya usan ' + Math.round((obligaciones / p.ingresos) * 100) + '% de tus ingresos y el límite para este producto es ' + Math.round(prod.limite * 100) + '%.');
     }
   }
-
   if (motivos.length > 0) return r;
 
   // --- Condiciones finales del crédito aprobado ---
@@ -2448,16 +2274,11 @@ function actualizarPlazosEmprendedor() {
   if (!selProd || !selPlazo) return;
   const prod = productoEmprendedor(selProd.value);
   if (!prod) return;
-
   const actual = parseInt(selPlazo.value);
   const elegido = prod.plazos.indexOf(actual) !== -1 ? actual : prod.plazos[Math.floor(prod.plazos.length / 2)];
-  selPlazo.innerHTML = prod.plazos.map(m =>
-    '<option value="' + m + '"' + (m === elegido ? ' selected' : '') + '>' + m + (m === 1 ? ' mes' : ' meses') + '</option>'
-  ).join('');
-
+  selPlazo.innerHTML = prod.plazos.map(m => '<option value="' + m + '"' + (m === elegido ? ' selected' : '') + '>' + m + (m === 1 ? ' mes' : ' meses') + '</option>').join('');
   const info = document.getElementById('credProdInfo');
   if (info) info.textContent = prod.desc + ' Monto de ' + formatearPesos(prod.montoMin) + ' a ' + formatearPesos(prod.montoMax) + '. Negocio con al menos ' + prod.antiguedadMin + ' meses.';
-
   previsualizarCreditoEmprendedor();
 }
 
@@ -2465,19 +2286,15 @@ function previsualizarCreditoEmprendedor() {
   const box = document.getElementById('preapEmprendedor');
   const p = leerFormularioEmprendedor();
   if (!box || !p) return;
-
   const ev = evaluarCreditoEmprendedor(p);
 
   let clase, titulo;
   if (ev.decision === 'APROBADO' && !ev.contraoferta) {
-    clase = 'alert-success';
-    titulo = '🟢 Preaprobado: la cuota cabe en las finanzas de tu negocio';
+    clase = 'alert-success'; titulo = '🟢 Preaprobado: la cuota cabe en las finanzas de tu negocio';
   } else if (ev.decision === 'APROBADO') {
-    clase = 'alert-warning';
-    titulo = '🟡 Podemos aprobarte hasta ' + formatearPesos(ev.montoMaximo) + ' con la capacidad de pago de tu negocio';
+    clase = 'alert-warning'; titulo = '🟡 Podemos aprobarte hasta ' + formatearPesos(ev.montoMaximo) + ' con la capacidad de pago de tu negocio';
   } else {
-    clase = 'alert-error';
-    titulo = '🔴 Con estos datos no podríamos aprobar el crédito';
+    clase = 'alert-error'; titulo = '🔴 Con estos datos no podríamos aprobar el crédito';
   }
 
   const cuotaMostrada = ev.decision === 'APROBADO' ? ev.cuotaTotal : ev.cuotaPedida;
@@ -2488,8 +2305,7 @@ function previsualizarCreditoEmprendedor() {
     html += '<ul style="margin:0 0 8px 18px;font-size:13px;">' + ev.motivos.map(m => '<li>' + m + '</li>').join('') + '</ul>';
   }
   if (ev.tasaEA) {
-    html += lineaObligaciones(ev) +
-      '<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));gap:10px;margin-top:8px;">' +
+    html += lineaObligaciones(ev) + '<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));gap:10px;margin-top:8px;">' +
       celda('Cuota mensual (incluye seguro)', formatearPesos(cuotaMostrada)) +
       celda('Tasa', ev.tasaEA.toFixed(2).replace('.', ',') + '% E.A. (' + (ev.tasaMensual * 100).toFixed(2).replace('.', ',') + '% mensual)') +
       celda('Plazo', ev.plazoMeses + (ev.plazoMeses === 1 ? ' cuota mensual' : ' cuotas mensuales')) +
@@ -2499,7 +2315,6 @@ function previsualizarCreditoEmprendedor() {
       '</div>';
   }
   html += '<div style="font-size:11px;color:var(--text-light);margin-top:10px;">Tasas y montos de referencia: la tasa depende de tu categoría de riesgo y las condiciones definitivas se informan antes de aceptar. El seguro de vida deudores (' + (POLITICA_EMPRENDEDOR.SEGURO_VIDA_MENSUAL * 100).toFixed(2).replace('.', ',') + '% mensual) está incluido en la cuota.</div></div>';
-
   box.innerHTML = html;
 }
 
@@ -2520,7 +2335,6 @@ async function solicitarCreditoEmprendedor() {
 }
 
 // ---- Simulador para emprendedores (mismo motor: cuota y tasa coherentes con el crédito real) ----
-
 function renderSimuladorEmprendedor() {
   const nombres = Object.keys(POLITICA_EMPRENDEDOR.PRODUCTOS);
   const html = `
@@ -2545,7 +2359,6 @@ function renderSimuladorEmprendedor() {
         <input class="app-form-input" type="number" id="simIngresos" value="4000000" oninput="calcularSimulacion()">
       </div>
     </div>
-
     <div class="dash-grid-2col">
       <div class="widget-metric">
         <div class="widget-icon blue">💵</div>
@@ -2556,13 +2369,11 @@ function renderSimuladorEmprendedor() {
         <div class="widget-info"><div class="label">Tasa de referencia</div><div class="value" id="lblTasa">-</div></div>
       </div>
     </div>
-
     <div class="app-section" id="semaforoBox">
       <div class="app-section-title">Capacidad de pago</div>
       <div id="semaforoMsg" class="alert alert-success">🟢 Cuota saludable</div>
       <div style="font-size:12px;color:var(--text-light);margin-top:10px;">Valores de referencia (categoría B). La tasa final depende de tu perfil y la aprobación depende del estudio de capacidad de pago. La cuota incluye seguro de vida deudores.</div>
     </div>
-
     <button class="btn-primary btn-large" onclick="navegarA('creditos')">Ir a solicitar crédito</button>
   `;
   document.getElementById('pageContent').innerHTML = html;
@@ -2572,18 +2383,13 @@ function renderSimuladorEmprendedor() {
 function ajustarSimuladorEmprendedor() {
   const prod = productoEmprendedor(document.getElementById('simProducto').value);
   if (!prod) return;
-
   const slider = document.getElementById('simMonto');
   slider.min = prod.montoMin;
   slider.max = prod.montoMax;
   slider.step = prod.montoMin <= 500000 ? 100000 : 500000;
   slider.value = Math.min(prod.montoMax, prod.montoMin * 3);
-
   const mid = prod.plazos[Math.floor(prod.plazos.length / 2)];
-  document.getElementById('simPlazo').innerHTML = prod.plazos.map(m =>
-    '<option value="' + m + '"' + (m === mid ? ' selected' : '') + '>' + m + (m === 1 ? ' mes' : ' meses') + '</option>'
-  ).join('');
-
+  document.getElementById('simPlazo').innerHTML = prod.plazos.map(m => '<option value="' + m + '"' + (m === mid ? ' selected' : '') + '>' + m + (m === 1 ? ' mes' : ' meses') + '</option>').join('');
   calcularSimulacionEmprendedor();
 }
 
@@ -2594,14 +2400,11 @@ function calcularSimulacionEmprendedor() {
   const plazoEl = document.getElementById('simPlazo');
   const ingresosEl = document.getElementById('simIngresos');
   if (!prodEl || !montoEl || !plazoEl || !ingresosEl) return;
-
   const prod = productoEmprendedor(prodEl.value);
   if (!prod) return;
-
   const monto = parseFloat(montoEl.value);
   const meses = parseInt(plazoEl.value) || prod.plazos[0];
   const ingresos = parseFloat(ingresosEl.value) || 0;
-
   document.getElementById('lblMonto').textContent = formatearPesos(monto);
 
   const tasaEA = prod.tasas.B;
@@ -2612,7 +2415,6 @@ function calcularSimulacionEmprendedor() {
   const semaforoMsg = document.getElementById('semaforoMsg');
   const ratio = ingresos > 0 ? cuota / ingresos : 1;
   const limite = Math.round(prod.limite * 100);
-
   if (ratio > prod.limite) {
     semaforoMsg.className = 'alert alert-error';
     semaforoMsg.textContent = '🔴 La cuota (' + Math.round(ratio * 100) + '% de los ingresos de tu negocio) supera el límite de ' + limite + '% para este producto.';
@@ -2626,7 +2428,6 @@ function calcularSimulacionEmprendedor() {
 }
 
 // ---- Simulador para personas naturales (usa el mismo motor: cuota y tasa coherentes con el crédito real) ----
-
 async function renderSimuladorNatural() {
   const P = POLITICA_NATURAL;
   const html = `
@@ -2652,7 +2453,6 @@ async function renderSimuladorNatural() {
         <input class="app-form-input" type="number" id="simIngresos" value="3000000" oninput="calcularSimulacion()">
       </div>
     </div>
-
     <div class="dash-grid-2col">
       <div class="widget-metric">
         <div class="widget-icon blue">💵</div>
@@ -2663,13 +2463,11 @@ async function renderSimuladorNatural() {
         <div class="widget-info"><div class="label">Tasa de referencia</div><div class="value" id="lblTasa">-</div></div>
       </div>
     </div>
-
     <div class="app-section" id="semaforoBox">
       <div class="app-section-title">Capacidad de pago</div>
       <div id="semaforoMsg" class="alert alert-success">🟢 Cuota saludable</div>
       <div style="font-size:12px;color:var(--text-light);margin-top:10px;">Valores de referencia (categoría B). La tasa final depende de tu perfil y siempre es menor a la usura (${P.TASA_USURA_EA.toFixed(2).replace('.', ',')}% E.A.). La cuota incluye seguro de vida deudores.</div>
     </div>
-
     <button class="btn-primary btn-large" onclick="navegarA('creditos')">Ir a solicitar crédito</button>
   `;
   document.getElementById('pageContent').innerHTML = html;
@@ -2682,11 +2480,9 @@ function calcularSimulacionNatural() {
   const plazoEl = document.getElementById('simPlazo');
   const ingresosEl = document.getElementById('simIngresos');
   if (!montoEl || !plazoEl || !ingresosEl) return;
-
   const monto = parseFloat(montoEl.value);
   const meses = parseInt(plazoEl.value);
   const ingresos = parseFloat(ingresosEl.value) || 0;
-
   document.getElementById('lblMonto').textContent = formatearPesos(monto);
 
   const tasaEA = tasaAplicablePorCategoria(P.CATEGORIAS[1]);
@@ -2716,7 +2512,10 @@ async function renderCreditos() {
   const { data: solicitudes } = await supabaseClient.from('solicitudes').select('*').eq('user_id', userId).order('created_at', { ascending: false });
   const { data: creditos } = await supabaseClient.from('creditos').select('*').eq('user_id', userId).order('created_at', { ascending: false });
 
-  // Contexto interno del cliente natural (KYC + obligaciones y pagos con FINNEX) para el motor de evaluación
+  // =========================================================
+  // LÓGICA DUAL: FORMULARIO DIFERENTE PARA NATURAL Y EMPRENDEDOR
+  // =========================================================
+  // Contexto interno del cliente natural (KYC + obligaciones y pagos con NexusPay) para el motor de evaluación
   {
     const { data: perfilKyc } = await supabaseClient.from('profiles').select('verificado').eq('id', userId).single();
     creditoCtx = {
@@ -2733,7 +2532,6 @@ async function renderCreditos() {
       <div class="app-section">
         <div class="app-section-title">Crédito de Libre Inversión</div>
         <p style="color:var(--text-light); font-size:14px; margin-bottom:16px;">Financia tus metas personales, viajes o emergencias. Evaluamos tu perfil y tu capacidad de pago: la tasa depende de tu categoría de riesgo y siempre está por debajo de la tasa de usura.</p>
-
         <div class="app-form-group">
           <label class="app-form-label">Destino del Crédito</label>
           <select class="app-form-select" id="credTipo">
@@ -2743,7 +2541,6 @@ async function renderCreditos() {
             <option value="Emergencia">Emergencia</option>
           </select>
         </div>
-
         <div class="app-form-group">
           <label class="app-form-label">Tipo de vinculación</label>
           <select class="app-form-select" id="credVinculacion" onchange="previsualizarCreditoNatural()">
@@ -2753,13 +2550,12 @@ async function renderCreditos() {
             <option value="Pensionado">Pensionado</option>
           </select>
         </div>
-
         <div class="app-form-group"><label class="app-form-label">Antigüedad en tu empleo o actividad (meses)</label><input class="app-form-input" type="number" id="credAntiguedad" value="12" min="0" oninput="previsualizarCreditoNatural()"></div>
         <div class="app-form-group"><label class="app-form-label">Ingresos mensuales (COP)</label><input class="app-form-input" type="number" id="credIngresos" value="2500000" oninput="previsualizarCreditoNatural()"></div>
         <div class="app-form-group">
           <label class="app-form-label">Otras obligaciones mensuales (cuotas de créditos, tarjetas, arriendo financiero)</label>
           <input class="app-form-input" type="number" id="credObligaciones" value="0" min="0" oninput="previsualizarCreditoNatural()">
-          <div style="font-size:12px;color:var(--text-light);margin-top:4px;">Las cuotas de tus créditos activos en FINNEX se suman automáticamente.</div>
+          <div style="font-size:12px;color:var(--text-light);margin-top:4px;">Las cuotas de tus créditos activos en NexusPay se suman automáticamente.</div>
         </div>
         <div class="app-form-group">
           <label class="app-form-label">Historial en centrales de riesgo (declarado)</label>
@@ -2777,23 +2573,20 @@ async function renderCreditos() {
             <option value="6">6 meses</option><option value="12">12 meses</option><option value="24" selected>24 meses</option><option value="36">36 meses</option><option value="48">48 meses</option><option value="60">60 meses</option>
           </select>
         </div>
-
         <div id="preapNatural" style="margin: 16px 0;"></div>
-
         <label style="display:flex; gap:10px; align-items:flex-start; font-size:13px; color:var(--text-light); margin-bottom:16px; cursor:pointer;">
           <input type="checkbox" id="credAutorizacion" style="margin-top:3px;">
-          <span>Autorizo a FINNEX a consultar y reportar mi información en centrales de riesgo y a tratar mis datos personales conforme a la Ley 1266 de 2008 y la Ley 1581 de 2012.</span>
+          <span>Autorizo a NexusPay a consultar y reportar mi información en centrales de riesgo y a tratar mis datos personales conforme a la Ley 1266 de 2008 y la Ley 1581 de 2012.</span>
         </label>
-
         <button class="btn-primary btn-large" onclick="solicitarCredito()">Solicitar Crédito</button>
       </div>
     `;
   } else {
+    // Formulario para Emprendedores (Familia NEXAR): el resultado depende de lo que se escribe aquí
     formularioHTML = `
       <div class="app-section">
         <div class="app-section-title">Familia NEXAR (Financiación Productiva)</div>
         <p style="color:var(--text-light); font-size:14px; margin-bottom:16px;">Evaluamos tu negocio y su capacidad de pago: la tasa depende de tu categoría de riesgo y el monto que podemos aprobarte, de los ingresos que declares.</p>
-
         <div class="app-form-group">
           <label class="app-form-label">Producto</label>
           <select class="app-form-select" id="credTipo" onchange="actualizarPlazosEmprendedor()">
@@ -2804,7 +2597,6 @@ async function renderCreditos() {
           </select>
           <div id="credProdInfo" style="font-size:12px;color:var(--text-light);margin-top:4px;"></div>
         </div>
-
         <div class="app-form-group"><label class="app-form-label">Ingresos mensuales del negocio (COP)</label><input class="app-form-input" type="number" id="credIngresos" value="4000000" min="0" oninput="previsualizarCreditoEmprendedor()"></div>
         <div class="app-form-group"><label class="app-form-label">Meses con el negocio</label><input class="app-form-input" type="number" id="credMeses" value="12" min="0" oninput="previsualizarCreditoEmprendedor()"></div>
         <div class="app-form-group">
@@ -2828,20 +2620,18 @@ async function renderCreditos() {
           <label class="app-form-label">Plazo (meses)</label>
           <select class="app-form-select" id="credPlazo" onchange="previsualizarCreditoEmprendedor()"></select>
         </div>
-
         <div id="preapEmprendedor" style="margin: 16px 0;"></div>
-
         <label style="display:flex; gap:10px; align-items:flex-start; font-size:13px; color:var(--text-light); margin-bottom:16px; cursor:pointer;">
           <input type="checkbox" id="credAutorizacion" style="margin-top:3px;">
           <span>Autorizo a FINNEX a consultar y reportar mi información en centrales de riesgo y a tratar mis datos personales conforme a la Ley 1266 de 2008 y la Ley 1581 de 2012.</span>
         </label>
-
         <button class="btn-primary btn-large" onclick="solicitarCredito()">Solicitar Crédito</button>
       </div>
     `;
   }
 
   let html = '<div class="app-tabs"><button class="app-tab active" data-tab="solicitar">Solicitar</button><button class="app-tab" data-tab="mis-creditos">Mis creditos</button><button class="app-tab" data-tab="historial-cred">Historial</button></div>';
+
   html += '<div class="app-tab-content active" id="tab-solicitar">' + formularioHTML + '</div>';
 
   // --- MIS CRÉDITOS ---
@@ -2857,14 +2647,10 @@ async function renderCreditos() {
         '<div><div style="font-size:12px;color:var(--text-light);">Cuotas</div><div style="font-weight:700;">' + c.cuotas_pagadas + '/' + c.num_cuotas + '</div></div>' +
         '<div><div style="font-size:12px;color:var(--text-light);">Valor Cuota</div><div style="font-weight:700;">' + formatearDinero(c.valor_cuota) + '</div></div>' +
         '</div><div style="width:100%; height:8px; background:var(--bg-soft); border-radius:100px; margin:16px 0;"><div style="height:100%; width:' + progreso + '%; background:var(--primary); border-radius:100px;"></div></div>' +
-        (c.estado === 'activo'
-          ? '<button class="btn-primary btn-large" onclick="pagarCuota(' + c.id + ', ' + c.valor_cuota + ')">💳 Pagar Cuota</button>'
-          : '<p style="text-align:center; color:var(--green); font-weight:700;">🎉 Crédito Pagado</p>') +
+        (c.estado === 'activo' ? '<button class="btn-primary btn-large" onclick="pagarCuota(' + c.id + ', ' + c.valor_cuota + ')">💳 Pagar Cuota</button>' : '<p style="text-align:center; color:var(--green); font-weight:700;">🎉 Crédito Pagado</p>') +
         '<button class="btn-secondary-sm" onclick="generarContratoPDF(' + c.id + ')" style="margin-top:8px;">📄 Descargar contrato</button></div>';
     });
-  } else {
-    html += '<div class="app-section"><p style="color:var(--text-light);">No tienes creditos activos.</p></div>';
-  }
+  } else { html += '<div class="app-section"><p style="color:var(--text-light);">No tienes creditos activos.</p></div>'; }
   html += '</div>';
 
   // --- HISTORIAL ---
@@ -2875,41 +2661,29 @@ async function renderCreditos() {
       html += '<tr><td>' + formatearFechaCorta(s.created_at) + '</td><td>' + (s.tipo_negocio || 'N/A') + '</td><td>' + formatearDinero(s.monto_solicitado) + '</td><td>' + (s.score || '-') + '</td><td><span class="badge ' + (s.decision === 'APROBADO' ? 'badge-green' : s.decision === 'RECHAZADO' ? 'badge-red' : 'badge-yellow') + '">' + (s.decision || '-') + '</span></td></tr>';
     });
     html += '</tbody></table></div>';
-  } else {
-    html += '<p style="color:var(--text-light);">No hay solicitudes.</p>';
-  }
+  } else { html += '<p style="color:var(--text-light);">No hay solicitudes.</p>'; }
   html += '</div></div>';
 
   document.getElementById('pageContent').innerHTML = html;
   activarTabs();
-
   if (tipoUsuario === 'natural') previsualizarCreditoNatural();
   else actualizarPlazosEmprendedor();
 }
 
 async function pagarCuota(creditoId, valorCuota) {
   if (!confirm('¿Estás seguro de pagar la cuota por ' + formatearDinero(valorCuota) + '?')) return;
-
   const saldo = await obtenerSaldo();
-  if (saldo < valorCuota) {
-    if (window.toast) toast.error('Saldo insuficiente', 'No tienes fondos');
-    return;
-  }
-
+  if (saldo < valorCuota) { if (window.toast) toast.error('Saldo insuficiente', 'No tienes fondos'); return; }
   await supabaseClient.rpc('retirar_saldo', { p_monto: valorCuota });
-
   const { data: credito } = await supabaseClient.from('creditos').select('*').eq('id', creditoId).single();
   const nuevasPagadas = credito.cuotas_pagadas + 1;
   const nuevoSaldo = credito.saldo_pendiente - valorCuota;
   const nuevoEstado = nuevasPagadas >= credito.num_cuotas ? 'pagado' : 'activo';
-
   await supabaseClient.from('creditos').update({
     cuotas_pagadas: nuevasPagadas, saldo_pendiente: nuevoSaldo, estado: nuevoEstado
   }).eq('id', creditoId);
-
   reproducirSonido();
   if (window.toast) toast.success('Pago exitoso', 'Cuota pagada');
-
   if (nuevoEstado === 'pagado' && typeof confetti === 'function') {
     confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
     if (window.toast) toast.success('¡Felicidades!', 'Has pagado tu crédito');
@@ -2925,25 +2699,19 @@ async function solicitarCredito() {
 
 async function generarContratoPDF(creditoId) {
   if (window.toast) toast.info('Generando...', 'Preparando tu contrato PDF');
-
   const userId = localStorage.getItem('user_id');
   const { data: credito } = await supabaseClient.from('creditos').select('*').eq('id', creditoId).single();
   const { data: cuotas } = await supabaseClient.from('cuotas').select('*').eq('credito_id', creditoId).order('numero');
   const { data: profile } = await supabaseClient.from('profiles').select('*').eq('id', userId).single();
-
-  if (!credito) {
-    if (window.toast) toast.error('No encontrado', 'Credito no encontrado');
-    return;
-  }
+  if (!credito) { if (window.toast) toast.error('No encontrado', 'Credito no encontrado'); return; }
 
   try {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
-
     doc.setFontSize(22);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(37, 99, 235);
-    doc.text('FINNEX', 105, 20, { align: 'center' });
+    doc.text('NEXUSPAY', 105, 20, { align: 'center' });
     doc.setFontSize(10);
     doc.setTextColor(100, 116, 139);
     doc.setFont('helvetica', 'normal');
@@ -2983,6 +2751,7 @@ async function generarContratoPDF(creditoId) {
     doc.setFontSize(13);
     doc.setFont('helvetica', 'bold');
     doc.text('PLAN DE PAGOS', 20, 145);
+
     doc.setFontSize(9);
     doc.setFillColor(30, 41, 59);
     doc.setTextColor(255, 255, 255);
@@ -2999,7 +2768,6 @@ async function generarContratoPDF(creditoId) {
 
     let y = 162;
     doc.setTextColor(51, 65, 85);
-
     if (cuotas && cuotas.length > 0) {
       // Plan de pagos real guardado en la tabla 'cuotas'
       cuotas.forEach(c => {
@@ -3022,6 +2790,7 @@ async function generarContratoPDF(creditoId) {
       const capitalPorCuota = credito.monto_aprobado / totalCuotas;
       const interesPorCuota = (credito.total_intereses || 0) / totalCuotas;
       const hoy = new Date();
+
       for (let i = 1; i <= totalCuotas; i++) {
         const fechaVenc = new Date(hoy.getTime() + (i * 30 * 24 * 60 * 60 * 1000));
         doc.rect(20, y, 15, 6);
@@ -3039,7 +2808,7 @@ async function generarContratoPDF(creditoId) {
       }
     }
 
-    doc.save('contrato_finnex_' + creditoId + '.pdf');
+    doc.save('contrato_nexuspay_' + creditoId + '.pdf');
     if (window.toast) toast.success('PDF descargado', 'Contrato #' + creditoId);
   } catch (error) {
     console.error(error);
@@ -3154,19 +2923,11 @@ async function crearCajita() {
   if (!monto || monto < 10000) { msg.innerHTML = mostrarAlerta('Minimo $10.000', 'error'); return; }
 
   msg.innerHTML = '<div class="alert alert-info">Creando cajita...</div>';
-
   const { data, error } = await supabaseClient.rpc('crear_cajita', {
-    p_nombre: nombre,
-    p_icono: cajitaIconoSeleccionado,
-    p_saldo_inicial: monto,
-    p_meta: meta,
-    p_color: cajitaColorSeleccionado,
+    p_nombre: nombre, p_icono: cajitaIconoSeleccionado, p_saldo_inicial: monto, p_meta: meta, p_color: cajitaColorSeleccionado,
   });
 
-  if (error) {
-    msg.innerHTML = mostrarAlerta('Error: ' + error.message, 'error');
-    return;
-  }
+  if (error) { msg.innerHTML = mostrarAlerta('Error: ' + error.message, 'error'); return; }
 
   if (data && data.success) {
     reproducirSonido();
@@ -3182,20 +2943,15 @@ async function crearCajita() {
 async function verCajita(cajitaId) {
   const userId = localStorage.getItem('user_id');
   const { data: cajita } = await supabaseClient.from('cajitas').select('*').eq('id', cajitaId).eq('user_id', userId).single();
-  if (!cajita) {
-    if (window.toast) toast.error('No encontrada', 'Cajita no encontrada');
-    return;
-  }
+  if (!cajita) { if (window.toast) toast.error('No encontrada', 'Cajita no encontrada'); return; }
 
   const { data: movimientos } = await supabaseClient.from('cajitas_movimientos').select('*').eq('cajita_id', cajitaId).order('created_at', { ascending: false }).limit(20);
-
   const rendimientoHoy = Number(cajita.saldo) * Number(cajita.tasa_diaria);
   const tasaAnual = Number(cajita.tasa_diaria) * 365 * 100;
   const progreso = cajita.meta ? Math.min((Number(cajita.saldo) / Number(cajita.meta)) * 100, 100) : null;
 
   let html = `
     <button class="btn-secondary-sm" onclick="navegarA('nexusbox')" style="margin-bottom: 16px;">← Volver a cajitas</button>
-
     <div class="app-section" style="text-align: center; background: linear-gradient(135deg, ${cajita.color}15 0%, ${cajita.color}05 100%); border: 2px solid ${cajita.color};">
       <div style="font-size: 56px; margin-bottom: 8px;">${cajita.icono || '🎯'}</div>
       <div style="font-size: 20px; font-weight: 800; color: var(--dark); margin-bottom: 4px;">${escapeHtml(cajita.nombre)}</div>
@@ -3203,32 +2959,22 @@ async function verCajita(cajitaId) {
       <div style="color: #10B981; font-weight: 700; font-size: 15px;">+${formatearDinero(rendimientoHoy)} hoy</div>
       <div style="color: var(--text-light); font-size: 12px; margin-top: 4px;">Tasa: ${tasaAnual.toFixed(1)}% anual</div>
     </div>
-
     <div class="app-tabs">
       <button class="app-tab active" data-tab="meter">📥 Meter plata</button>
       <button class="app-tab" data-tab="sacar">📤 Sacar plata</button>
       <button class="app-tab" data-tab="historial-cajita">📋 Historial</button>
     </div>
-
     <div class="app-tab-content active" id="tab-meter">
       <div class="app-section"><div class="app-section-title">Meter plata</div><div class="app-form-group"><label class="app-form-label">Monto (minimo $1.000)</label><input class="app-form-input" type="number" id="meterMonto" placeholder="50000" min="1000" value="50000"></div><button class="btn-primary btn-large" onclick="meterPlata(${cajitaId})">📥 Meter a la cajita</button></div>
     </div>
-
     <div class="app-tab-content" id="tab-sacar">
       <div class="app-section"><div class="app-section-title">Sacar plata</div><div class="app-form-group"><label class="app-form-label">Monto (minimo $1.000)</label><input class="app-form-input" type="number" id="sacarMonto" placeholder="50000" min="1000" value="50000"></div><button class="btn-primary btn-large" onclick="sacarPlata(${cajitaId})">📤 Sacar a mi cuenta</button></div>
     </div>
-
     <div class="app-tab-content" id="tab-historial-cajita">
       <div class="app-section"><div class="app-section-title">Movimientos</div>
-        ${movimientos && movimientos.length > 0 ? `<div class="table-wrap"><table class="app-table"><thead><tr><th>Fecha</th><th>Tipo</th><th style="text-align:right;">Monto</th></tr></thead><tbody>${movimientos.map(m => {
-          const icono = m.tipo === 'ingreso' ? '📥' : m.tipo === 'retiro' ? '📤' : '💰';
-          const clase = m.tipo === 'retiro' ? 'text-red' : 'text-green';
-          const signo = m.tipo === 'retiro' ? '-' : '+';
-          return '<tr><td>' + formatearFechaCorta(m.created_at) + '</td><td>' + icono + ' ' + (m.descripcion || m.tipo) + '</td><td class="' + clase + '" style="text-align:right;">' + signo + formatearDinero(m.monto) + '</td></tr>';
-        }).join('')}</tbody></table></div>` : '<p style="color:var(--text-light);">No hay movimientos.</p>'}
+        ${movimientos && movimientos.length > 0 ? `<div class="table-wrap"><table class="app-table"><thead><tr><th>Fecha</th><th>Tipo</th><th style="text-align:right;">Monto</th></tr></thead><tbody>${movimientos.map(m => { const icono = m.tipo === 'ingreso' ? '📥' : m.tipo === 'retiro' ? '📤' : '💰'; const clase = m.tipo === 'retiro' ? 'text-red' : 'text-green'; const signo = m.tipo === 'retiro' ? '-' : '+'; return '<tr><td>' + formatearFechaCorta(m.created_at) + '</td><td>' + icono + ' ' + (m.descripcion || m.tipo) + '</td><td class="' + clase + '" style="text-align:right;">' + signo + formatearDinero(m.monto) + '</td></tr>'; }).join('')}</tbody></table></div>` : '<p style="color:var(--text-light);">No hay movimientos.</p>'}
       </div>
     </div>
-
     <div class="app-section"><button class="btn-secondary" style="width: 100%; justify-content: center; color: var(--red); border-color: var(--red);" onclick="confirmarEliminarCajita(${cajita.id}, '${escapeHtml(cajita.nombre)}', ${cajita.saldo})">🗑️ Eliminar cajita</button></div>
   `;
 
@@ -3240,10 +2986,8 @@ async function meterPlata(cajitaId) {
   const monto = parseFloat(document.getElementById('meterMonto').value);
   if (!monto || monto < 1000) { if (window.toast) toast.error('Monto minimo', 'Minimo $1.000'); return; }
   if (window.toast) toast.info('Procesando...', 'Metiendo plata a la cajita');
-
   const { data, error } = await supabaseClient.rpc('meter_a_cajita', { p_cajita_id: cajitaId, p_monto: monto });
   if (error) { if (window.toast) toast.error('Error', error.message); return; }
-
   if (data && data.success) {
     reproducirSonido();
     if (window.toast) toast.success('Listo', 'Metiste ' + formatearDinero(monto));
@@ -3258,10 +3002,8 @@ async function sacarPlata(cajitaId) {
   const monto = parseFloat(document.getElementById('sacarMonto').value);
   if (!monto || monto < 1000) { if (window.toast) toast.error('Monto minimo', 'Minimo $1.000'); return; }
   if (window.toast) toast.info('Procesando...', 'Sacando plata de la cajita');
-
   const { data, error } = await supabaseClient.rpc('sacar_de_cajita', { p_cajita_id: cajitaId, p_monto: monto });
   if (error) { if (window.toast) toast.error('Error', error.message); return; }
-
   if (data && data.success) {
     reproducirSonido();
     if (window.toast) toast.success('Listo', 'Sacaste ' + formatearDinero(monto));
@@ -3287,10 +3029,8 @@ function cerrarModalEliminar() {
 async function eliminarCajita(cajitaId) {
   cerrarModalEliminar();
   if (window.toast) toast.info('Eliminando...', 'Cerrando la cajita');
-
   const { data, error } = await supabaseClient.rpc('eliminar_cajita', { p_cajita_id: cajitaId });
   if (error) { if (window.toast) toast.error('Error', error.message); return; }
-
   if (data && data.success) {
     if (window.toast) toast.success('Cajita eliminada', 'El saldo volvio a tu cuenta');
     await actualizarSaldoSidebar();
@@ -3306,11 +3046,13 @@ async function renderPerfil() {
   const userId = localStorage.getItem('user_id');
   const { data: profile } = await supabaseClient.from('profiles').select('*').eq('id', userId).single();
   const email = localStorage.getItem('user_email');
+
   const nombre = profile?.nombres || '';
   const apellidos = profile?.apellidos || '';
   const cedula = profile?.cedula || '';
   const telefono = profile?.telefono || '';
   const fotoUrl = profile?.foto_perfil_url || '';
+
   const inicial = (nombre.charAt(0) || email.charAt(0) || 'U').toUpperCase();
 
   const html = `
@@ -3322,6 +3064,7 @@ async function renderPerfil() {
         <button style="position:absolute; bottom:0; right:0; width:36px; height:36px; border-radius:50%; background:#2563EB; color:#FFF; border:3px solid var(--bg-card); cursor:pointer;" onclick="document.getElementById('fotoInput').click()">📷</button>
         <input type="file" id="fotoInput" accept="image/*" style="display:none;" onchange="subirFotoPerfil(event)">
       </div>
+
       <div style="font-size:22px; font-weight:800; color:var(--dark); margin-bottom:4px;">
         ${(nombre + ' ' + apellidos).trim() || 'Sin nombre'}
       </div>
@@ -3358,20 +3101,12 @@ async function guardarDatosPerfil() {
   const cedula = document.getElementById('perfilCedula').value.trim();
   const telefono = document.getElementById('perfilTelefono').value.trim();
 
-  if (!nombres || !apellidos) {
-    if (window.toast) toast.error('Faltan datos', 'Nombres y apellidos son obligatorios');
-    return;
-  }
-
+  if (!nombres || !apellidos) { if (window.toast) toast.error('Faltan datos', 'Nombres y apellidos son obligatorios'); return; }
   if (window.toast) toast.info('Guardando...', 'Actualizando tu perfil');
 
-  const { error } = await supabaseClient.from('profiles')
-    .update({ nombres, apellidos, cedula, telefono }).eq('id', userId);
+  const { error } = await supabaseClient.from('profiles').update({ nombres, apellidos, cedula, telefono }).eq('id', userId);
 
-  if (error) {
-    if (window.toast) toast.error('Error', error.message);
-    return;
-  }
+  if (error) { if (window.toast) toast.error('Error', error.message); return; }
 
   datosPersonales = { nombres, apellidos, cedula, telefono };
   await cargarMenuPerfil();
@@ -3382,10 +3117,7 @@ async function guardarDatosPerfil() {
 async function subirFotoPerfil(event) {
   const file = event.target.files[0];
   if (!file) return;
-  if (file.size > 2 * 1024 * 1024) {
-    if (window.toast) toast.error('Imagen muy grande', 'Maximo 2 MB');
-    return;
-  }
+  if (file.size > 2 * 1024 * 1024) { if (window.toast) toast.error('Imagen muy grande', 'Maximo 2 MB'); return; }
 
   const userId = localStorage.getItem('user_id');
   if (window.toast) toast.info('Subiendo...', 'Guardando tu foto de perfil');
@@ -3393,7 +3125,6 @@ async function subirFotoPerfil(event) {
   try {
     const extension = file.name.split('.').pop() || 'jpg';
     const fileName = 'perfil_' + userId + '_' + Date.now() + '.' + extension;
-
     const { error } = await supabaseClient.storage.from('verificaciones').upload(fileName, file, { contentType: file.type, upsert: true });
     if (error) throw new Error(error.message);
 
@@ -3418,6 +3149,7 @@ async function cambiarPassword() {
 
   if (window.toast) toast.info('Actualizando...', 'Cambiando tu contrasena');
   const { error } = await supabaseClient.auth.updateUser({ password: pwd1 });
+
   if (error) { if (window.toast) toast.error('Error', error.message); return; }
 
   if (window.toast) toast.success('Contrasena actualizada', 'Usa la nueva en tu proximo inicio');
@@ -3459,33 +3191,19 @@ async function iniciarCamara() {
 async function capturarFoto(userId) {
   const video = document.getElementById('videoCam');
   const canvas = document.getElementById('canvasFoto');
-  if (!video.srcObject) {
-    if (window.toast) toast.error('Camara apagada', 'Primero activa la camara');
-    return;
-  }
-
+  if (!video.srcObject) { if (window.toast) toast.error('Camara apagada', 'Primero activa la camara'); return; }
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
   canvas.getContext('2d').drawImage(video, 0, 0);
-
   if (window.toast) toast.info('Procesando...', 'Guardando foto');
-
   canvas.toBlob(async function (blob) {
     const fileName = userId + '_' + Date.now() + '.jpg';
     const { error } = await supabaseClient.storage.from('verificaciones').upload(fileName, blob, { contentType: 'image/jpeg' });
-    if (error) {
-      if (window.toast) toast.error('Error al subir', error.message);
-      return;
-    }
-
+    if (error) { if (window.toast) toast.error('Error al subir', error.message); return; }
     const { data: publicData } = supabaseClient.storage.from('verificaciones').getPublicUrl(fileName);
     await supabaseClient.from('profiles').update({
-      foto_verificacion_url: publicData.publicUrl,
-      verificacion_estado: 'verificado',
-      verificacion_fecha: new Date().toISOString(),
-      verificado: true,
+      foto_verificacion_url: publicData.publicUrl, verificacion_estado: 'verificado', verificacion_fecha: new Date().toISOString(), verificado: true,
     }).eq('id', userId);
-
     if (streamCamara) streamCamara.getTracks().forEach(t => t.stop());
     if (window.toast) toast.success('Verificacion completada', 'Tu identidad fue verificada');
     setTimeout(() => navegarA('verificacion'), 2000);
@@ -3519,34 +3237,29 @@ async function marcarTodasLeidas(userId) {
   navegarA('notificaciones');
 }
 
+
 // ============ FIN-SAFE: SEGURIDAD Y ALERTAS ============
 // Este módulo presenta avisos y facilita reportes. No ejecuta detección bancaria automática de fraude.
-
 async function renderFinSafe() {
   const userId = localStorage.getItem('user_id');
   const { data: notifs, error } = await supabaseClient.from('notificaciones').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(50);
   const alertas = (notifs || []).filter(n => ['warning', 'danger', 'security', 'alerta'].includes(String(n.tipo || '').toLowerCase()));
-
   let html = '<section class="fin-module-intro"><div class="fin-module-icon">🛡️</div><div><h2>FIN-SAFE · Centro de seguridad</h2><p>Consulta avisos, aprende prácticas de protección y reporta movimientos que no reconozcas.</p></div></section>';
   html += '<div class="fin-notice fin-notice-warning"><strong>Importante:</strong> las alertas de este prototipo son informativas. No equivalen a una detección automática ni garantizan identificar todas las operaciones fraudulentas.</div>';
-
   html += '<div class="fin-safe-grid"><section class="app-section"><h3 class="app-section-title">Actividad que requiere atención</h3>';
   if (error) html += mostrarAlerta('No fue posible consultar las notificaciones. Verifica la conexión y los permisos de Supabase.', 'warning');
   else if (!alertas.length) html += '<p class="fin-muted">No hay alertas de seguridad registradas. Revisa periódicamente tus movimientos.</p>';
   else html += alertas.map(n => '<article class="fin-alert-item"><strong>' + escapeHtml(n.titulo || 'Aviso de seguridad') + '</strong><p>' + escapeHtml(n.mensaje || '') + '</p><small>' + escapeHtml(formatearFecha(n.created_at)) + '</small></article>').join('');
   html += '</section><section class="app-section"><h3 class="app-section-title">Acciones rápidas</h3><button class="btn-primary btn-large" onclick="navegarA(&quot;flowcard&quot;)">🔒 Revisar o congelar mis tarjetas</button><button class="btn-secondary fin-action-btn" onclick="solicitarPermisoNotificaciones()">🔔 Activar avisos de este navegador</button><p class="fin-muted">Los avisos del navegador solo pueden mostrarse mientras la aplicación y el navegador permitan ejecutarlos. No son notificaciones push de servidor.</p></section></div>';
-
   html += '<section class="app-section"><h3 class="app-section-title">¿No reconoces un movimiento?</h3><p class="fin-muted">Describe la operación para dejar constancia y solicitar revisión por el canal de soporte configurado.</p><div class="fin-form-grid"><div class="app-form-group"><label class="app-form-label" for="safeFecha">Fecha aproximada</label><input class="app-form-input" id="safeFecha" type="date" max="' + formatoFechaISO(new Date()) + '"></div><div class="app-form-group"><label class="app-form-label" for="safeReferencia">Referencia o descripción (opcional)</label><input class="app-form-input" id="safeReferencia" maxlength="80" placeholder="Ej. compra que no reconozco"></div><div class="app-form-group fin-form-full"><label class="app-form-label" for="safeDetalle">¿Qué ocurrió?</label><textarea class="app-form-input" id="safeDetalle" rows="4" maxlength="1000" placeholder="No incluyas contraseñas, códigos OTP ni datos completos de tarjetas."></textarea></div></div><button class="btn-primary btn-large" onclick="reportarActividadSospechosa()">Enviar reporte para revisión</button><p class="fin-muted">No compartas contraseñas, códigos de verificación ni números completos de tarjeta en el reporte.</p></section>';
-
   html += '<section class="app-section"><h3 class="app-section-title">Recomendaciones para proteger tu cuenta</h3><div class="fin-tip-grid">' + [
-    ['Usa una clave única', 'No reutilices la contraseña de otros servicios y evita compartirla.'],
-    ['Protege tus códigos', 'Nunca entregues códigos OTP, PIN o claves a personas que te contacten.'],
-    ['Verifica los canales', 'Ingresa desde la dirección oficial y evita enlaces inesperados.'],
-    ['Revisa tus movimientos', 'Consulta periódicamente las operaciones y reporta las que no reconozcas.'],
-    ['Bloquea ante pérdida', 'Si pierdes tu tarjeta o dispositivo, utiliza los controles disponibles y contacta soporte.'],
-    ['Mantén tus equipos al día', 'Actualiza el sistema, el navegador y evita redes públicas no confiables.']
+    ['Usa una clave única','No reutilices la contraseña de otros servicios y evita compartirla.'],
+    ['Protege tus códigos','Nunca entregues códigos OTP, PIN o claves a personas que te contacten.'],
+    ['Verifica los canales','Ingresa desde la dirección oficial y evita enlaces inesperados.'],
+    ['Revisa tus movimientos','Consulta periódicamente las operaciones y reporta las que no reconozcas.'],
+    ['Bloquea ante pérdida','Si pierdes tu tarjeta o dispositivo, utiliza los controles disponibles y contacta soporte.'],
+    ['Mantén tus equipos al día','Actualiza el sistema, el navegador y evita redes públicas no confiables.']
   ].map(x => '<article class="fin-tip"><strong>' + x[0] + '</strong><p>' + x[1] + '</p></article>').join('') + '</div></section>';
-
   document.getElementById('pageContent').innerHTML = html;
 }
 
@@ -3555,116 +3268,69 @@ async function reportarActividadSospechosa() {
   const fecha = document.getElementById('safeFecha')?.value || null;
   const referencia = document.getElementById('safeReferencia')?.value.trim() || '';
   const detalle = document.getElementById('safeDetalle')?.value.trim() || '';
-
-  if (detalle.length < 10) {
-    if (window.toast) toast.warning('Falta información', 'Describe lo ocurrido con al menos 10 caracteres.');
-    return;
-  }
-
+  if (detalle.length < 10) { if (window.toast) toast.warning('Falta información', 'Describe lo ocurrido con al menos 10 caracteres.'); return; }
   const radicado = 'SF-' + Date.now().toString().slice(-8);
   const descripcion = 'REPORTE FIN-SAFE. Fecha: ' + (fecha || 'No indicada') + '. Referencia: ' + (referencia || 'No indicada') + '. Detalle: ' + detalle;
-
-  const { error } = await supabaseClient.from('quejas').insert({
-    user_id: userId, radicado, motivo: 'Movimiento o actividad no reconocida', descripcion, estado: 'radicada'
-  });
-
-  if (error) {
-    console.error('FIN-SAFE report:', error);
-    if (window.toast) toast.error('No se pudo enviar', 'Verifica la tabla quejas y sus políticas de acceso en Supabase.');
-    return;
-  }
-
+  const { error } = await supabaseClient.from('quejas').insert({ user_id: userId, radicado, motivo: 'Movimiento o actividad no reconocida', descripcion, estado: 'radicada' });
+  if (error) { console.error('FIN-SAFE report:', error); if (window.toast) toast.error('No se pudo enviar', 'Verifica la tabla quejas y sus políticas de acceso en Supabase.'); return; }
   await crearNotificacion(userId, '🛡️ Reporte FIN-SAFE recibido', 'Tu reporte ' + radicado + ' quedó registrado para revisión. Este mensaje no confirma que el movimiento sea fraudulento.', 'info');
   if (window.toast) toast.success('Reporte registrado', 'Número de radicado: ' + radicado);
   renderFinSafe();
 }
 
 async function solicitarPermisoNotificaciones() {
-  if (!('Notification' in window)) {
-    if (window.toast) toast.warning('No disponible', 'Este navegador no admite notificaciones.');
-    return;
-  }
+  if (!('Notification' in window)) { if (window.toast) toast.warning('No disponible', 'Este navegador no admite notificaciones.'); return; }
   try {
     const permiso = await Notification.requestPermission();
-    if (permiso === 'granted') {
-      new Notification('FINNEX · FIN-SAFE', { body: 'Avisos de este navegador habilitados mientras la aplicación esté activa.' });
-      if (window.toast) toast.success('Permiso habilitado', 'El navegador permite mostrar notificaciones.');
-    } else if (window.toast) {
-      toast.info('Permiso no habilitado', 'Puedes cambiarlo desde los ajustes del navegador.');
-    }
-  } catch (e) {
-    if (window.toast) toast.error('No disponible', 'No fue posible solicitar el permiso.');
-  }
+    if (permiso === 'granted') { new Notification('FINNEX · FIN-SAFE', { body: 'Avisos de este navegador habilitados mientras la aplicación esté activa.' }); if (window.toast) toast.success('Permiso habilitado', 'El navegador permite mostrar notificaciones.'); }
+    else if (window.toast) toast.info('Permiso no habilitado', 'Puedes cambiarlo desde los ajustes del navegador.');
+  } catch (e) { if (window.toast) toast.error('No disponible', 'No fue posible solicitar el permiso.'); }
 }
 
 // ============ FIN-EASY: ACCESIBILIDAD TRANSVERSAL ============
-
 function leerPreferenciasFinEasy() {
-  try {
-    return JSON.parse(localStorage.getItem('finEasyPrefs') || '{}');
-  } catch (e) {
-    localStorage.removeItem('finEasyPrefs');
-    return {};
-  }
+  try { return JSON.parse(localStorage.getItem('finEasyPrefs') || '{}'); }
+  catch (e) { localStorage.removeItem('finEasyPrefs'); return {}; }
 }
-
 function aplicarPreferenciasFinEasy() {
   const prefs = leerPreferenciasFinEasy();
   document.body.classList.toggle('fin-high-contrast', !!prefs.contraste);
   document.body.classList.toggle('fin-reduce-motion', !!prefs.movimiento);
   document.documentElement.style.setProperty('--fin-font-scale', String(prefs.texto || 1));
 }
-
 function guardarPreferenciaFinEasy(clave, valor) {
   const prefs = leerPreferenciasFinEasy();
   prefs[clave] = valor;
   localStorage.setItem('finEasyPrefs', JSON.stringify(prefs));
   aplicarPreferenciasFinEasy();
 }
-
 function renderFinEasy() {
   const prefs = leerPreferenciasFinEasy();
   const texto = Number(prefs.texto || 1);
-  document.getElementById('pageContent').innerHTML =
-    '<section class="fin-module-intro"><div class="fin-module-icon">♿</div><div><h2>FIN-EASY · Accesibilidad</h2><p>Ajusta la presentación para que la navegación y la información sean más cómodas de consultar.</p></div></section>' +
-    '<section class="app-section"><h3 class="app-section-title">Preferencias de visualización</h3>' +
-    '<div class="fin-setting-row"><div><strong>Tamaño del texto</strong><p class="fin-muted">Aumenta o reduce el texto de la aplicación.</p></div><div class="fin-setting-controls"><button class="btn-secondary-sm" onclick="ajustarTextoFinEasy(-0.05)" aria-label="Reducir tamaño del texto">A−</button><strong id="finEasyTextValue">' + Math.round(texto * 100) + '%</strong><button class="btn-secondary-sm" onclick="ajustarTextoFinEasy(0.05)" aria-label="Aumentar tamaño del texto">A+</button></div></div>' +
+  document.getElementById('pageContent').innerHTML = '<section class="fin-module-intro"><div class="fin-module-icon">♿</div><div><h2>FIN-EASY · Accesibilidad</h2><p>Ajusta la presentación para que la navegación y la información sean más cómodas de consultar.</p></div></section>' +
+    '<section class="app-section"><h3 class="app-section-title">Preferencias de visualización</h3><div class="fin-setting-row"><div><strong>Tamaño del texto</strong><p class="fin-muted">Aumenta o reduce el texto de la aplicación.</p></div><div class="fin-setting-controls"><button class="btn-secondary-sm" onclick="ajustarTextoFinEasy(-0.05)" aria-label="Reducir tamaño del texto">A−</button><strong id="finEasyTextValue">' + Math.round(texto*100) + '%</strong><button class="btn-secondary-sm" onclick="ajustarTextoFinEasy(0.05)" aria-label="Aumentar tamaño del texto">A+</button></div></div>' +
     '<div class="fin-setting-row"><div><strong>Alto contraste</strong><p class="fin-muted">Refuerza la separación entre texto, fondos y controles.</p></div><label class="fin-switch"><input type="checkbox" ' + (prefs.contraste ? 'checked' : '') + ' onchange="guardarPreferenciaFinEasy(&quot;contraste&quot;, this.checked)"><span>Activar</span></label></div>' +
     '<div class="fin-setting-row"><div><strong>Reducir movimiento</strong><p class="fin-muted">Desactiva animaciones y transiciones decorativas.</p></div><label class="fin-switch"><input type="checkbox" ' + (prefs.movimiento ? 'checked' : '') + ' onchange="guardarPreferenciaFinEasy(&quot;movimiento&quot;, this.checked)"><span>Activar</span></label></div>' +
     '<button class="btn-secondary fin-action-btn" onclick="restablecerFinEasy()">Restablecer preferencias</button></section>' +
     '<section class="app-section"><h3 class="app-section-title">Ayudas de navegación</h3><ul class="fin-access-list"><li>Usa Tab y Mayús+Tab para recorrer controles; Enter o Espacio para activarlos.</li><li>Usa Escape para cerrar el menú móvil.</li><li>Los títulos de cada sección reciben el foco al navegar.</li><li>Los campos de formularios reciben etiquetas accesibles cuando se puede identificar su relación.</li></ul><p class="fin-muted">Estas mejoras no sustituyen una auditoría completa con lectores de pantalla ni pruebas con usuarios.</p></section>';
 }
-
 function ajustarTextoFinEasy(delta) {
   const prefs = leerPreferenciasFinEasy();
   prefs.texto = Math.max(0.9, Math.min(1.3, Math.round((Number(prefs.texto || 1) + delta) * 100) / 100));
-  localStorage.setItem('finEasyPrefs', JSON.stringify(prefs));
-  aplicarPreferenciasFinEasy();
-  renderFinEasy();
+  localStorage.setItem('finEasyPrefs', JSON.stringify(prefs)); aplicarPreferenciasFinEasy(); renderFinEasy();
 }
-
-function restablecerFinEasy() {
-  localStorage.removeItem('finEasyPrefs');
-  aplicarPreferenciasFinEasy();
-  renderFinEasy();
-}
-
+function restablecerFinEasy() { localStorage.removeItem('finEasyPrefs'); aplicarPreferenciasFinEasy(); renderFinEasy(); }
 function mejorarAccesibilidadContenido() {
   const cont = document.getElementById('pageContent');
   if (!cont) return;
-
   cont.querySelectorAll('.app-form-group, .fin-form-grid').forEach((grupo, gi) => {
     grupo.querySelectorAll('label').forEach((label, li) => {
       let control = label.htmlFor ? document.getElementById(label.htmlFor) : label.parentElement?.querySelector('input,select,textarea');
-      if (!control) {
-        const next = label.nextElementSibling;
-        if (next && /^(INPUT|SELECT|TEXTAREA)$/.test(next.tagName)) control = next;
-      }
+      if (!control) { const next = label.nextElementSibling; if (next && /^(INPUT|SELECT|TEXTAREA)$/.test(next.tagName)) control = next; }
       if (control && !control.id) control.id = 'fin-a11y-' + gi + '-' + li;
       if (control && !label.htmlFor) label.htmlFor = control.id;
     });
   });
-
   cont.querySelectorAll('button').forEach(btn => {
     if (!btn.getAttribute('aria-label') && !btn.textContent.trim()) btn.setAttribute('aria-label', 'Acción');
   });
@@ -3680,13 +3346,11 @@ async function renderAyuda() {
     { q: '¿Cuánto demora un crédito?', a: 'La IA analiza tu perfil en segundos y se consigna de inmediato si es aprobado.' },
     { q: '¿Qué es FINNEX?', a: 'Es nuestro módulo de economía circular para alquilar o comprar equipos reacondicionados.' }
   ];
-
   let html = '<div class="app-section"><div class="app-section-title">¿En qué podemos ayudarte?</div>';
   faqs.forEach(f => {
     html += '<div class="faq-item" onclick="this.classList.toggle(\'active\')"><div class="faq-question">' + f.q + ' <span>▾</span></div><div class="faq-answer">' + f.a + '</div></div>';
   });
   html += '</div>';
-
   document.getElementById('pageContent').innerHTML = html;
 }
 
@@ -3737,6 +3401,7 @@ async function renderTramites() {
   `;
 
   const grid = document.getElementById('tramitesGrid');
+
   TRAMITES.forEach(t => {
     const card = document.createElement('div');
     card.className = 'tramite-card';
@@ -3748,10 +3413,15 @@ async function renderTramites() {
       <div class="tramite-desc">${t.desc}</div>
       <div class="tramite-link">Iniciar trámite ›</div>
     `;
+
     card.addEventListener('click', () => ejecutarTramite(t.id));
     card.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ejecutarTramite(t.id); }
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        ejecutarTramite(t.id);
+      }
     });
+
     grid.appendChild(card);
   });
 }
@@ -3790,10 +3460,7 @@ function encabezadoPDF(doc, titulo) {
 async function certificacionBancaria() {
   if (window.toast) toast.info('Generando...', 'Preparando tu certificación');
   const cuenta = await obtenerCuenta();
-  if (!cuenta) {
-    if (window.toast) toast.error('Sin cuenta', 'No encontramos tu cuenta NEXA');
-    return;
-  }
+  if (!cuenta) { if (window.toast) toast.error('Sin cuenta', 'No encontramos tu cuenta NEXA'); return; }
   const { nombre, cedula } = await obtenerDatosDocumento();
 
   const { jsPDF } = window.jspdf;
@@ -3812,7 +3479,6 @@ async function extractoCuenta() {
   if (window.toast) toast.info('Generando...', 'Preparando tu extracto');
   const userId = localStorage.getItem('user_id');
   const desde = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-
   const { data: movs } = await supabaseClient.from('movimientos').select('*')
     .eq('user_id', userId).gte('created_at', desde).order('created_at', { ascending: true });
   const cuenta = await obtenerCuenta();
@@ -3826,9 +3492,7 @@ async function extractoCuenta() {
 
   let y = 72;
   doc.setFont('helvetica', 'bold');
-  doc.text('Fecha', 20, y);
-  doc.text('Descripción', 60, y);
-  doc.text('Monto', 170, y, { align: 'right' });
+  doc.text('Fecha', 20, y); doc.text('Descripción', 60, y); doc.text('Monto', 170, y, { align: 'right' });
   doc.setFont('helvetica', 'normal');
   y += 8;
 
@@ -3844,7 +3508,6 @@ async function extractoCuenta() {
       if (y > 275) { doc.addPage(); y = 20; }
     });
   }
-
   doc.save(`extracto_${cuenta ? cuenta.numero_cuenta : 'finnex'}.pdf`);
   if (window.toast) toast.success('Extracto descargado', 'Revisa tu carpeta de descargas');
 }
@@ -3852,7 +3515,6 @@ async function extractoCuenta() {
 // 3. Reposición de tarjeta
 async function reponerTarjeta() {
   if (!confirm('¿Deseas reponer tu tarjeta? Se generará un nuevo número y CVV, y la tarjeta anterior dejará de funcionar.')) return;
-
   const userId = localStorage.getItem('user_id');
   const numero = '4000 ' + Array.from({ length: 3 }, () => Math.floor(1000 + Math.random() * 9000)).join(' ');
   const cvv = String(Math.floor(100 + Math.random() * 900));
@@ -3862,11 +3524,7 @@ async function reponerTarjeta() {
   const { error } = await supabaseClient.from('tarjetas')
     .update({ numero, cvv, fecha_expiracion: mes + '/' + anio, estado: 'activa' })
     .eq('user_id', userId);
-
-  if (error) {
-    if (window.toast) toast.error('Error', error.message);
-    return;
-  }
+  if (error) { if (window.toast) toast.error('Error', error.message); return; }
 
   await crearNotificacion(userId, '🔄 Tarjeta repuesta', 'Tu nueva tarjeta terminada en ' + numero.slice(-4) + ' ya está activa.', 'success');
   if (window.toast) toast.success('Tarjeta repuesta', 'Tu nueva tarjeta ya está disponible');
@@ -3881,13 +3539,11 @@ async function pazYSalvo() {
     if (window.toast) toast.warning('Crédito pendiente', `Tienes ${activos.length} crédito(s) sin pagar`);
     return;
   }
-
   const { data: pagados } = await supabaseClient.from('creditos').select('id').eq('user_id', userId).eq('estado', 'pagado');
   if (!pagados || pagados.length === 0) {
     if (window.toast) toast.info('Sin créditos', 'No tienes créditos para certificar');
     return;
   }
-
   const { nombre, cedula } = await obtenerDatosDocumento();
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
@@ -3929,22 +3585,18 @@ async function radicarQueja() {
   const { error } = await supabaseClient.from('quejas').insert({
     user_id: userId, radicado, motivo, descripcion: detalle, estado: 'radicada'
   });
-  if (error) {
-    if (window.toast) toast.error('Error', error.message);
-    return;
-  }
+  if (error) { if (window.toast) toast.error('Error', error.message); return; }
 
   await crearNotificacion(userId, '📝 Queja radicada', 'Tu número de radicado es ' + radicado + '. Te contactaremos pronto.', 'info');
   if (window.toast) toast.success('Queja radicada', 'Tu radicado es ' + radicado);
 }
 
-// ============ CHAT CON LUCI (Gemini + voz ElevenLabs) ============
+// ============ CHAT CON LUCI (Groq + voz ElevenLabs) ============
 //
-// Configuración (js/config.js):
-//   CONFIG.GEMINI_API_KEY   -> clave de Google AI Studio (obligatoria)
-//   CONFIG.MODELO_GEMINI    -> opcional, por defecto 'gemini-2.5-flash'
-//   CONFIG.ASISTENTE_NOMBRE -> opcional, por defecto 'Luci'
-//   CONFIG.ELEVENLABS_API_KEY, CONFIG.ELEVENLABS_VOICE_ID, CONFIG.ELEVENLABS_MODEL (opcionales)
+// Configuración (js/config.js). Ya existentes:
+//   CONFIG.GROQ_API_KEY, CONFIG.URL_GROQ, CONFIG.MODELO_GROQ, CONFIG.ASISTENTE_NOMBRE
+// Nuevas (opcionales, solo para la voz natural):
+//   CONFIG.ELEVENLABS_API_KEY, CONFIG.ELEVENLABS_VOICE_ID, CONFIG.ELEVENLABS_MODEL
 // Si no hay clave de ElevenLabs o falla, Luci usa la voz del navegador.
 
 // ---------- Identidad de FINNEX (completa estos campos) ----------
@@ -3956,84 +3608,153 @@ const LUCI_VISION = '';
 // ---------- Conocimiento del portafolio ----------
 const LUCI_INFO = `
 QUÉ ES FINNEX
-FINNEX es una solución financiera digital pensada para personas naturales, emprendedores y pequeños negocios. Su portafolio tiene cuatro componentes que se complementan: productos de captación (ahorro), productos de colocación (financiación, familia NEXAR), herramientas fintech de acompañamiento y una línea de economía circular. La idea es que los servicios se conecten según la necesidad del usuario: por ejemplo, alguien organiza sus gastos, define una meta de ahorro y sigue su avance; un emprendedor entiende los movimientos de su negocio y, si lo necesita, explora financiación o acceso a equipos.
+FINNEX es una solución financiera digital pensada para personas naturales,
+emprendedores y pequeños negocios. Su portafolio tiene cuatro componentes
+que se complementan: productos de captación (ahorro), productos de
+colocación (financiación, familia NEXAR), herramientas fintech de
+acompañamiento y una línea de economía circular. La idea es que los
+servicios se conecten según la necesidad del usuario: por ejemplo, alguien
+organiza sus gastos, define una meta de ahorro y sigue su avance; un
+emprendedor entiende los movimientos de su negocio y, si lo necesita,
+explora financiación o acceso a equipos.
 
 === PRODUCTOS DE CAPTACIÓN (AHORRO) ===
 
 CUENTA DE AHORROS
-- Producto principal para administrar el dinero por canales digitales: consultar saldos y movimientos y hacer operaciones autorizadas.
+- Producto principal para administrar el dinero por canales digitales:
+  consultar saldos y movimientos y hacer operaciones autorizadas.
 - Tasa: 0,08 % E.A., liquidada y abonada diariamente sobre el saldo.
-- Apertura y manejo digital, sin desplazamientos. Sin monto mínimo de apertura ni saldo mínimo permanente.
+- Apertura y manejo digital, sin desplazamientos. Sin monto mínimo de
+  apertura ni saldo mínimo permanente.
 - Notificaciones de movimientos y acceso a herramientas de análisis.
-- Requisitos: validar identidad, ser mayor de edad y mantener los datos actualizados. Retiros y transferencias tienen límites operativos y de seguridad. Puede quedar inactiva si no tiene movimientos por el periodo del reglamento.
+- Requisitos: validar identidad, ser mayor de edad y mantener los datos
+  actualizados. Retiros y transferencias tienen límites operativos y de
+  seguridad. Puede quedar inactiva si no tiene movimientos por el periodo
+  del reglamento.
 
 BOLSILLOS Y METAS DE AHORRO
-- Funcionalidad de la cuenta de ahorros (no es una cuenta aparte) para separar dinero por objetivos: gastos previstos, una compra, un fondo de emergencias o una inversión productiva.
-- Rentabilidad de hasta 9,00 % E.A. para recursos de ciertas metas, si se cumplen las condiciones. No es rentabilidad garantizada.
-- Se pueden crear varios bolsillos con nombre y objetivo, definir monto y fecha, hacer aportes manuales o programados, ver el avance, y pausar, modificar o finalizar la meta. Crearlos no tiene costo.
-- Hay que tener la cuenta de ahorros FINNEX activa. El dinero puede volver al saldo disponible según las reglas del producto.
-- Útil para emprendedores: planear la compra de herramientas o separar fondos para mantenimiento de equipos.
+- Funcionalidad de la cuenta de ahorros (no es una cuenta aparte) para
+  separar dinero por objetivos: gastos previstos, una compra, un fondo de
+  emergencias o una inversión productiva.
+- Rentabilidad de hasta 9,00 % E.A. para recursos de ciertas metas, si se
+  cumplen las condiciones. No es rentabilidad garantizada.
+- Se pueden crear varios bolsillos con nombre y objetivo, definir monto y
+  fecha, hacer aportes manuales o programados, ver el avance, y pausar,
+  modificar o finalizar la meta. Crearlos no tiene costo.
+- Hay que tener la cuenta de ahorros FINNEX activa. El dinero puede volver
+  al saldo disponible según las reglas del producto.
+- Útil para emprendedores: planear la compra de herramientas o separar
+  fondos para mantenimiento de equipos.
 
 CDT (CERTIFICADO DE DEPÓSITO A TÉRMINO)
 - Ahorro con plazo y rentabilidad definidos al constituirlo.
 - Tasas: 90 días 10,75 % E.A.; 180 días 11,25 % E.A.; 360 días 12,00 % E.A.
 - Monto mínimo de apertura: 50.000 pesos.
-- La tasa pactada se mantiene durante todo el plazo. Los recursos quedan comprometidos hasta el vencimiento y no hay redención anticipada ordinaria.
-- Al vencer se puede pedir el capital con los rendimientos o renovar, si está disponible. Se entrega un certificado digital con monto, plazo, tasa y vencimiento. Las retenciones e impuestos se informan al constituirlo.
+- La tasa pactada se mantiene durante todo el plazo. Los recursos quedan
+  comprometidos hasta el vencimiento y no hay redención anticipada ordinaria.
+- Al vencer se puede pedir el capital con los rendimientos o renovar, si está
+  disponible. Se entrega un certificado digital con monto, plazo, tasa y
+  vencimiento. Las retenciones e impuestos se informan al constituirlo.
 
 AHORRO PROGRAMADO PARA INVERSIÓN PRODUCTIVA
-- Para emprendedores y pequeños negocios que quieren reunir recursos propios para herramientas, equipos, inventario, mantenimiento o capital inicial.
-- Se define el monto objetivo, el plazo y la periodicidad de aportes (semanal, quincenal o mensual), con recordatorios y seguimiento del avance.
-- Aportes manuales o automáticos. Si se omite un aporte no hay sanción automática, pero puede afectar la meta y la rentabilidad. Retirar antes de tiempo puede hacer perder beneficios. Al terminar se dispone del dinero.
-- Con autorización del cliente, el comportamiento de ahorro puede servir como referencia para ofrecerle financiación (por ejemplo microcrédito), sin que eso garantice la aprobación.
+- Para emprendedores y pequeños negocios que quieren reunir recursos propios
+  para herramientas, equipos, inventario, mantenimiento o capital inicial.
+- Se define el monto objetivo, el plazo y la periodicidad de aportes
+  (semanal, quincenal o mensual), con recordatorios y seguimiento del avance.
+- Aportes manuales o automáticos. Si se omite un aporte no hay sanción
+  automática, pero puede afectar la meta y la rentabilidad. Retirar antes de
+  tiempo puede hacer perder beneficios. Al terminar se dispone del dinero.
+- Con autorización del cliente, el comportamiento de ahorro puede servir
+  como referencia para ofrecerle financiación (por ejemplo microcrédito), sin
+  que eso garantice la aprobación.
 
 === FINANCIACIÓN: FAMILIA NEXAR ===
-Opciones para emprendedores y pequeños negocios. Siempre hay estudio de capacidad de pago, y antes de aceptar se informan tasa, plazo, cuotas, costos y consecuencias del incumplimiento. Las tasas son de referencia.
+Opciones para emprendedores y pequeños negocios. Siempre hay estudio de
+capacidad de pago, y antes de aceptar se informan tasa, plazo, cuotas,
+costos y consecuencias del incumplimiento. Las tasas son de referencia.
 
 MICROCRÉDITO PRODUCTIVO
 - Para insumos, herramientas, adecuación del lugar de trabajo o inventario.
-- Referencia urbano: 28,00 a 48,00 % E.A. Referencia rural: 21,00 a 30,00 % E.A. La tasa final depende de la modalidad legal, el monto y los límites vigentes.
-- Requiere acreditar identidad y actividad económica; la aprobación depende del estudio de capacidad de pago y riesgo. Los recursos deben ir a una actividad productiva. Pagos en cuotas periódicas según el flujo de caja.
+- Referencia urbano: 28,00 a 48,00 % E.A. Referencia rural: 21,00 a
+  30,00 % E.A. La tasa final depende de la modalidad legal, el monto y los
+  límites vigentes.
+- Requiere acreditar identidad y actividad económica; la aprobación depende
+  del estudio de capacidad de pago y riesgo. Los recursos deben ir a una
+  actividad productiva. Pagos en cuotas periódicas según el flujo de caja.
 
 CRÉDITO ROTATIVO
 - Para personas naturales mayores de edad, emprendedores y pequeños negocios.
-- Cupo aprobado de 500.000 a 10.000.000 de pesos, sujeto a evaluación. Se usa total o parcialmente y se reutiliza al pagar. Los intereses se cobran solo sobre lo que se usó, no sobre todo el cupo.
-- Tasa de referencia: 24,00 % E.A. (aprox. 1,81 % mensual vencido), que puede variar según el perfil de riesgo y el mercado, dentro de los límites legales.
-- Pago mensual con un valor mínimo informado; se pueden hacer abonos extra. El cupo se revisa periódicamente. Si hay mora pueden cobrarse intereses moratorios dentro de los límites legales.
-- Se podrá consultar cupo disponible, saldo usado, pagos y vencimientos desde los canales digitales.
+- Cupo aprobado de 500.000 a 10.000.000 de pesos, sujeto a evaluación. Se
+  usa total o parcialmente y se reutiliza al pagar. Los intereses se cobran
+  solo sobre lo que se usó, no sobre todo el cupo.
+- Tasa de referencia: 24,00 % E.A. (aprox. 1,81 % mensual vencido), que
+  puede variar según el perfil de riesgo y el mercado, dentro de los límites
+  legales.
+- Pago mensual con un valor mínimo informado; se pueden hacer abonos extra.
+  El cupo se revisa periódicamente. Si hay mora pueden cobrarse intereses
+  moratorios dentro de los límites legales.
+- Se podrá consultar cupo disponible, saldo usado, pagos y vencimientos desde
+  los canales digitales.
 
 LEASING PRODUCTIVO
-- Permite usar equipos, herramientas, maquinaria o vehículos para trabajar sin comprarlos de inmediato, pagando cuotas periódicas y conservando liquidez.
-- Tasa fija de referencia: desde 18,57 % hasta 28 % E.A. para plazos de hasta 60 meses; tasa variable para plazos de más de 5 años.
-- Puede incluir opción de compra al final si se pacta (con su valor y condiciones). Plazo, cuotas, mantenimiento y seguros quedan en el contrato. Requiere evaluación financiera y se hace con una entidad autorizada.
+- Permite usar equipos, herramientas, maquinaria o vehículos para trabajar sin
+  comprarlos de inmediato, pagando cuotas periódicas y conservando liquidez.
+- Tasa fija de referencia: desde 18,57 % hasta 28 % E.A. para plazos de hasta
+  60 meses; tasa variable para plazos de más de 5 años.
+- Puede incluir opción de compra al final si se pacta (con su valor y
+  condiciones). Plazo, cuotas, mantenimiento y seguros quedan en el contrato.
+  Requiere evaluación financiera y se hace con una entidad autorizada.
 - No es un alquiler ordinario ni siempre una compra financiada.
 
 FACTORING DIGITAL
-- Para negocios con facturas por cobrar que necesitan liquidez antes de que su cliente pague.
+- Para negocios con facturas por cobrar que necesitan liquidez antes de que su
+  cliente pague.
 - Tasa de descuento de referencia: 22,00 a 24,00 % E.A.
-- Monto mínimo de la operación: 3.000.000 de pesos (suma de las facturas). Se negocia entre el 80 % y el 100 % del valor neto de la factura. Plazos de factura: 30, 60 y 90 días.
-- Las facturas deben ser válidas, verificables y de operaciones reales. Se evalúa la factura y el riesgo del pagador; descuento, comisiones y costos se informan antes de aceptar. No toda factura se convierte automáticamente en liquidez.
+- Monto mínimo de la operación: 3.000.000 de pesos (suma de las facturas).
+  Se negocia entre el 80 % y el 100 % del valor neto de la factura. Plazos de
+  factura: 30, 60 y 90 días.
+- Las facturas deben ser válidas, verificables y de operaciones reales. Se
+  evalúa la factura y el riesgo del pagador; descuento, comisiones y costos se
+  informan antes de aceptar. No toda factura se convierte automáticamente en
+  liquidez.
 
 === HERRAMIENTAS FINTECH ===
-Complementan los productos con organización, análisis, seguridad y orientación; no los reemplazan ni toman decisiones por el usuario.
+Complementan los productos con organización, análisis, seguridad y
+orientación; no los reemplazan ni toman decisiones por el usuario.
 
 FIN-360 (bienestar y análisis financiero)
-Ayuda a organizar ingresos, gastos, presupuestos y metas de ahorro, con resúmenes y visualizaciones. Permite ver en qué categorías se gasta más y comparar con los objetivos. Sirve a personas y a pequeños negocios. No garantiza ahorro ni predice resultados; una variación no explica por sí sola sus causas.
+Ayuda a organizar ingresos, gastos, presupuestos y metas de ahorro, con
+resúmenes y visualizaciones. Permite ver en qué categorías se gasta más y
+comparar con los objetivos. Sirve a personas y a pequeños negocios. No
+garantiza ahorro ni predice resultados; una variación no explica por sí sola
+sus causas.
 
 LUCI (asistente financiero digital)
-Soy yo. Oriento sobre el uso de la plataforma, explico conceptos financieros generales, ayudo a encontrar funcionalidades e informo sobre los productos. Doy orientación general, no recomendaciones financieras personalizadas, y no reemplazo la lectura del contrato ni la asesoría especializada.
+Soy yo. Oriento sobre el uso de la plataforma, explico conceptos financieros
+generales, ayudo a encontrar funcionalidades e informo sobre los productos.
+Doy orientación general, no recomendaciones financieras personalizadas, y no
+reemplazo la lectura del contrato ni la asesoría especializada.
 
 FIN-SAFE (seguridad y alertas)
-Alertas de movimientos, notificaciones de actividad, recordatorios de seguridad y consejos para proteger credenciales y datos. Una alerta no equivale a una detección infalible de fraude.
+Alertas de movimientos, notificaciones de actividad, recordatorios de
+seguridad y consejos para proteger credenciales y datos. Una alerta no
+equivale a una detección infalible de fraude.
 
 FIN-BIZ (gestión para pequeños negocios)
-Apoyo para registrar y consultar ingresos y gastos del negocio, organizarlos por categorías, seguir obligaciones y ver información básica de su comportamiento. Sirve a negocios físicos y digitales. No es un sistema contable ni reemplaza obligaciones contables o tributarias.
+Apoyo para registrar y consultar ingresos y gastos del negocio, organizarlos
+por categorías, seguir obligaciones y ver información básica de su
+comportamiento. Sirve a negocios físicos y digitales. No es un sistema
+contable ni reemplaza obligaciones contables o tributarias.
 
 FIN-EASY (accesibilidad y facilidad de uso)
-Criterio de diseño de toda la plataforma: navegación clara, textos comprensibles, explicación de términos financieros, buen contraste, textos legibles y compatibilidad con tecnologías de apoyo. No es un producto financiero independiente.
+Criterio de diseño de toda la plataforma: navegación clara, textos
+comprensibles, explicación de términos financieros, buen contraste, textos
+legibles y compatibilidad con tecnologías de apoyo. No es un producto
+financiero independiente.
 
 === ECONOMÍA CIRCULAR ===
-Línea (FINNEX Activos Circulares) para acceder a bienes útiles en actividades productivas sin depender solo de comprar equipos nuevos.
+Línea (FINNEX Activos Circulares) para acceder a bienes útiles en actividades
+productivas sin depender solo de comprar equipos nuevos.
 
 === DÓNDE ENCONTRAR CADA COSA EN LA APP (menú lateral) ===
 - Inicio: resumen de la cuenta.
@@ -4046,7 +3767,6 @@ Línea (FINNEX Activos Circulares) para acceder a bienes útiles en actividades 
 - Más productos: Cajitas FNX (organizar el dinero en cajitas), VELA / NEXT (VELA son los bolsillos y metas de ahorro, NEXT es el ahorro programado) y Simulador de crédito. Los emprendedores además ven FIN-BIZ, FIN-360 y FINNEX Activos (la línea de economía circular para alquilar o comprar equipos reacondicionados).
 - Trámites: certificación bancaria, extractos de cuenta, congelar tarjeta, reposición de tarjeta, solicitar crédito NEXAR, simular un crédito, paz y salvo, abrir un CDT, crear una meta de ahorro, crear una Cajita FNX, actualizar datos, verificación biométrica, cambiar la clave y radicar una queja o reclamo.
 - Configuración: ajustes de la cuenta. Cerrar sesión está al final del menú.
-
 Si el usuario quiere hacer algo (por ejemplo abrir un CDT o congelar la tarjeta), indícale la opción exacta del menú o de Trámites. Si pregunta por un producto que no aparece en su menú, explícale qué es y que puede no estar disponible para su tipo de usuario.
 `;
 
@@ -4063,8 +3783,9 @@ function luciCfg() {
   const c = (typeof CONFIG !== 'undefined' && CONFIG) ? CONFIG : {};
   return {
     nombre: c.ASISTENTE_NOMBRE || 'Luci',
-    geminiKey: c.GEMINI_API_KEY || '',
-    geminiModelo: c.MODELO_GEMINI || 'gemini-2.5-flash',
+    groqKey: c.GROQ_API_KEY || '',
+    groqUrl: c.URL_GROQ || 'https://api.groq.com/openai/v1/chat/completions',
+    groqModelo: c.MODELO_GROQ || 'openai/gpt-oss-120b',
     elKey: c.ELEVENLABS_API_KEY || '',
     elVoz: c.ELEVENLABS_VOICE_ID || 'EXAVITQu4vr4xnSDxMaL',
     elModelo: c.ELEVENLABS_MODEL || 'eleven_multilingual_v2'
@@ -4116,9 +3837,7 @@ function luciDetenerAudio() {
 
 function luciDetenerTodo() {
   luciDetenerAudio();
-  if (luciReconocimiento && luciEscuchando) {
-    try { luciReconocimiento.abort(); } catch (e) {}
-  }
+  if (luciReconocimiento && luciEscuchando) { try { luciReconocimiento.abort(); } catch (e) {} }
 }
 
 // ---------- Voz de salida (ElevenLabs con respaldo del navegador) ----------
@@ -4162,7 +3881,11 @@ async function luciHablar(texto) {
       'https://api.elevenlabs.io/v1/text-to-speech/' + cfg.elVoz + '?output_format=mp3_44100_128',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'audio/mpeg', 'xi-api-key': cfg.elKey },
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'audio/mpeg',
+          'xi-api-key': cfg.elKey
+        },
         body: JSON.stringify({
           text: limpio,
           model_id: cfg.elModelo,
@@ -4170,6 +3893,7 @@ async function luciHablar(texto) {
         })
       }
     );
+
     if (!resp.ok) throw new Error('ElevenLabs HTTP ' + resp.status + ': ' + (await resp.text()));
 
     const blob = await resp.blob();
@@ -4208,10 +3932,12 @@ function escucharLuci() {
     luciAgregarMensaje('chat-bot', 'Tu navegador no permite hablar conmigo por voz. Prueba con Chrome o escríbeme.');
     return;
   }
+
   if (luciEscuchando) { luciReconocimiento.stop(); return; }
   if (luciOcupado) return;
 
   luciDetenerAudio();
+
   const btn = document.getElementById('chatMicBtn');
   const input = document.getElementById('chatInput');
   const rec = new SR();
@@ -4228,6 +3954,7 @@ function escucharLuci() {
     if (btn) btn.classList.add('escuchando');
     luciEstado('Escuchando...');
   };
+
   rec.onresult = ev => {
     const texto = ev.results[0][0].transcript.trim();
     if (!texto) return;
@@ -4235,6 +3962,7 @@ function escucharLuci() {
     input.value = texto;
     enviarChat(true);
   };
+
   rec.onerror = ev => {
     const avisos = {
       'not-allowed': 'Permite el acceso al micrófono para poder hablar conmigo.',
@@ -4245,19 +3973,22 @@ function escucharLuci() {
     };
     if (ev.error !== 'aborted' && avisos[ev.error]) luciAgregarMensaje('chat-bot', avisos[ev.error]);
   };
+
   rec.onend = () => {
     luciEscuchando = false;
     if (btn) btn.classList.remove('escuchando');
     if (!luciOcupado && !hubo) luciEstado('En línea');
   };
 
-  try { rec.start(); } catch (e) {
+  try {
+    rec.start();
+  } catch (e) {
     luciEscuchando = false;
     if (btn) btn.classList.remove('escuchando');
   }
 }
 
-// ---------- Cerebro (Gemini) ----------
+// ---------- Cerebro (Groq) ----------
 
 function luciPromptSistema(nombreUsuario, saldoTexto) {
   const cfg = luciCfg();
@@ -4294,62 +4025,49 @@ INFORMACIÓN DE REFERENCIA
 ${LUCI_INFO}`;
 }
 
-async function luciPreguntarGemini(mensaje, nombreUsuario, saldoTexto) {
+async function luciPreguntarGroq(mensaje, nombreUsuario, saldoTexto) {
   const cfg = luciCfg();
-  if (!cfg.geminiKey) throw new Error('Falta CONFIG.GEMINI_API_KEY en js/config.js');
+  if (!cfg.groqKey) throw new Error('Falta CONFIG.GROQ_API_KEY en js/config.js');
 
-  // Gemini usa los roles "user" y "model" y exige que el primer turno sea del usuario.
-  const historial = chatHistorial.slice(-8).map(m => ({
-    role: m.rol === 'user' ? 'user' : 'model',
-    parts: [{ text: m.texto }]
-  }));
+  const mensajes = [
+    { role: 'system', content: luciPromptSistema(nombreUsuario, saldoTexto) },
+    ...chatHistorial.slice(-8).map(m => ({
+      role: m.rol === 'user' ? 'user' : 'assistant',
+      content: m.texto
+    })),
+    { role: 'user', content: mensaje }
+  ];
 
   const cuerpo = {
-    systemInstruction: { parts: [{ text: luciPromptSistema(nombreUsuario, saldoTexto) }] },
-    contents: [
-      ...historial,
-      { role: 'user', parts: [{ text: mensaje }] }
-    ],
-    generationConfig: {
-  temperature: 0.2,
-  maxOutputTokens: 300
-}
+    model: cfg.groqModelo,
+    messages: mensajes,
+    temperature: 0.4,
+    max_completion_tokens: 1024
   };
-
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
-    encodeURIComponent(cfg.geminiModelo) + ':generateContent?key=' + encodeURIComponent(cfg.geminiKey);
+  if (/gpt-oss/i.test(cfg.groqModelo)) cuerpo.reasoning_effort = 'low';
 
   const controlador = new AbortController();
   const timeout = setTimeout(() => controlador.abort(), 30000);
 
   try {
-    const resp = await fetch(url, {
+    const resp = await fetch(cfg.groqUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + cfg.groqKey
+      },
       body: JSON.stringify(cuerpo),
       signal: controlador.signal
     });
 
     const data = await resp.json();
-    if (!resp.ok) {
-      throw new Error((data && data.error && data.error.message) || ('Gemini HTTP ' + resp.status));
-    }
+    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('Groq HTTP ' + resp.status));
 
-    // Si la respuesta fue bloqueada por seguridad no llega texto
-    const candidato = data && data.candidates && data.candidates[0];
-    if (!candidato) {
-      const motivo = data && data.promptFeedback && data.promptFeedback.blockReason;
-      throw new Error(motivo ? 'Mensaje bloqueado por seguridad (' + motivo + ')' : 'Gemini devolvió una respuesta vacía');
-    }
+    const texto = data && data.choices && data.choices[0] && data.choices[0].message &&
+      data.choices[0].message.content;
+    if (!texto || !texto.trim()) throw new Error('Groq devolvió una respuesta vacía');
 
-    const texto = (candidato.content && candidato.content.parts || [])
-      .map(p => p.text || '')
-      .join('')
-      .trim();
-
-    if (!texto) throw new Error('Gemini devolvió una respuesta vacía');
-
-    return texto.replace(/\*\*/g, '').replace(/^#+\s*/gm, '');
+    return texto.trim().replace(/\*\*/g, '').replace(/^#+\s*/gm, '');
   } catch (e) {
     if (e.name === 'AbortError') throw new Error('Luci tardó demasiado en responder');
     throw e;
@@ -4362,12 +4080,14 @@ async function luciPreguntarGemini(mensaje, nombreUsuario, saldoTexto) {
 
 async function enviarChat(desdeVoz) {
   if (luciOcupado) return;
+
   const input = document.getElementById('chatInput');
   const mensaje = input.value.trim();
   if (!mensaje) return;
 
   luciOcupado = true;
   luciDetenerAudio();
+
   luciAgregarMensaje('chat-user', mensaje);
   input.value = '';
   luciAgregarMensaje('chat-bot chat-loading', 'Luci está escribiendo...', 'chatLoading');
@@ -4385,7 +4105,8 @@ async function enviarChat(desdeVoz) {
     } catch (e) { /* el chat sigue funcionando sin el saldo */ }
 
     const nombre = (datosPersonales && datosPersonales.nombres) ? datosPersonales.nombres : 'Usuario';
-    const respuesta = await luciPreguntarGemini(mensaje, nombre, saldoTexto);
+
+    const respuesta = await luciPreguntarGroq(mensaje, nombre, saldoTexto);
 
     const cargando = document.getElementById('chatLoading');
     if (cargando) cargando.remove();
@@ -4399,6 +4120,7 @@ async function enviarChat(desdeVoz) {
 
     // Responde en voz si el usuario habló o si activó el altavoz
     if (desdeVoz === true || luciVozActiva) luciHablar(respuesta);
+
   } catch (e) {
     const cargando = document.getElementById('chatLoading');
     if (cargando) cargando.remove();
