@@ -1,33 +1,26 @@
-// config.js
-// Configuracion central de NexusPay - Luci usa Groq (cerebro) y ElevenLabs (voz)
+/ CONFIGURACIÓN CENTRAL DE FINNEX - LUCI
+// Cerebro: Google Gemini
+// Voz: ElevenLabs (opcional)
 
 const CONFIG = {
-  // ============ SUPABASE ============
+  // SUPABASE
   SUPABASE_URL: "https://qoyfgxqsswlzpiriidwy.supabase.co",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFveWZneHFzc3dsenBpcmlpZHd5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEzMzUzMTIsImV4cCI6MjEwNjkxMTMxMn0.Ml2Qpfd3ct6du_QdV5CfSFvHCAuIil0xo8r84wEPHiw",
 
-  // ============ API KEYS ============
-  GEMINI_API_KEY: "AQ.Ab8RN6Id_8yCVj9WYrLSvkRJm_T2i2ibXyEY7FnbmvA8XPK-fA",
-  GROQ_API_KEY: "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",
-  ELEVENLABS_API_KEY: "sk_e087a39e199a2128cac167fdb0b42363585aef39344cffdf",
-
-  // ============ GEMINI (ya no lo usa Luci; se conserva por si lo necesitas) ============
+  // GOOGLE GEMINI
+  GEMINI_API_KEY: "PEGA_AQUI_TU_NUEVA_CLAVE_GEMINI",
   MODELO_GEMINI: "gemini-3.5-flash-lite",
   URL_GEMINI: "https://generativelanguage.googleapis.com/v1beta/models/",
 
-  // ============ GROQ (cerebro de Luci) ============
-  URL_GROQ: "https://api.groq.com/openai/v1/chat/completions",
-  MODELO_GROQ: "openai/gpt-oss-120b",
-
-  // ============ ELEVENLABS (voz de Luci) ============
-  // Voz predefinida (Sarah): funciona con el plan gratuito.
-  // La voz de la librería "ZqvIIuD5aI9JFejebHiH" requiere un plan de pago.
+  // VOZ DE LUCI (opcional)
+  ELEVENLABS_API_KEY: "sk_0e9bd3b999b10008cfdcdf487a396ceff8cbec758cb6fd7a",
   ELEVENLABS_VOICE_ID: "EXAVITQu4vr4xnSDxMaL",
   ELEVENLABS_MODEL: "eleven_multilingual_v2",
 
-  // ============ ASISTENTE ============
+  // IDENTIDAD DE LUCI
   ASISTENTE_NOMBRE: "Luci",
   ASISTENTE_ROL: "Asistente virtual de NexusPay",
   ASISTENTE_AVATAR: "💜",
-  ASISTENTE_SALUDO: "Hola! Soy Luci, tu asistente de FINNEX. ¿En qué te ayudo hoy?",
+  ASISTENTE_SALUDO:
+    "¡Hola! Soy Luci, tu asistente de FINNEX. ¿En qué te ayudo hoy?"
 };
