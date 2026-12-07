@@ -9,7 +9,7 @@ const CONFIG = {
 
   // ============ GEMINI: ÚNICO MOTOR DE IA DE LUCI ============
   // Pega aquí una clave NUEVA creada en Google AI Studio.
-  GEMINI_API_KEY: "AQ.Ab8RN6IxK1KGsvZPNPZSUNsDpG3VBnlCEVYB7mdIEVvkidsuCg",
+  GEMINI_API_KEY: "AQ.Ab8RN6KpIiRuQWjiDGSkrAYiABIV-dLO76dQaR_J_6yAJKk_kw",
   URL_GEMINI: "https://generativelanguage.googleapis.com/v1beta/models/",
   MODELO_GEMINI: "gemini-3.5-flash-lite",
 
