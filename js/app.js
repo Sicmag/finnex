@@ -3591,10 +3591,10 @@ async function radicarQueja() {
   if (window.toast) toast.success('Queja radicada', 'Tu radicado es ' + radicado);
 }
 
-// ============ CHAT CON LUCI (Groq + voz ElevenLabs) ============
+// ============ CHAT CON LUCI (Gemini + voz ElevenLabs) ============
 //
 // Configuración (js/config.js). Ya existentes:
-//   CONFIG.GROQ_API_KEY, CONFIG.URL_GROQ, CONFIG.MODELO_GROQ, CONFIG.ASISTENTE_NOMBRE
+//   CONFIG.GEMINI_API_KEY, CONFIG.URL_GEMINI, CONFIG.MODELO_GEMINI, CONFIG.ASISTENTE_NOMBRE
 // Nuevas (opcionales, solo para la voz natural):
 //   CONFIG.ELEVENLABS_API_KEY, CONFIG.ELEVENLABS_VOICE_ID, CONFIG.ELEVENLABS_MODEL
 // Si no hay clave de ElevenLabs o falla, Luci usa la voz del navegador.
@@ -3783,9 +3783,9 @@ function luciCfg() {
   const c = (typeof CONFIG !== 'undefined' && CONFIG) ? CONFIG : {};
   return {
     nombre: c.ASISTENTE_NOMBRE || 'Luci',
-    groqKey: c.GROQ_API_KEY || '',
-    groqUrl: c.URL_GROQ || 'https://api.groq.com/openai/v1/chat/completions',
-    groqModelo: c.MODELO_GROQ || 'openai/gpt-oss-120b',
+    geminiKey: c.GEMINI_API_KEY || '',
+    geminiUrl: c.URL_GEMINI || 'https://generativelanguage.googleapis.com/v1beta/models/',
+    geminiModelo: c.MODELO_GEMINI || 'gemini-3.5-flash-lite',
     elKey: c.ELEVENLABS_API_KEY || '',
     elVoz: c.ELEVENLABS_VOICE_ID || 'EXAVITQu4vr4xnSDxMaL',
     elModelo: c.ELEVENLABS_MODEL || 'eleven_multilingual_v2'
@@ -3988,7 +3988,7 @@ function escucharLuci() {
   }
 }
 
-// ---------- Cerebro (Groq) ----------
+// ---------- Cerebro (Gemini) ----------
 
 function luciPromptSistema(nombreUsuario, saldoTexto) {
   const cfg = luciCfg();
@@ -4025,47 +4025,62 @@ INFORMACIÓN DE REFERENCIA
 ${LUCI_INFO}`;
 }
 
-async function luciPreguntarGroq(mensaje, nombreUsuario, saldoTexto) {
+async function luciPreguntarGemini(mensaje, nombreUsuario, saldoTexto) {
   const cfg = luciCfg();
-  if (!cfg.groqKey) throw new Error('Falta CONFIG.GROQ_API_KEY en js/config.js');
+  if (!cfg.geminiKey || cfg.geminiKey.includes('PEGA_AQUI')) {
+    throw new Error('Configura tu nueva clave en GEMINI_API_KEY dentro de js/config.js');
+  }
 
-  const mensajes = [
-    { role: 'system', content: luciPromptSistema(nombreUsuario, saldoTexto) },
-    ...chatHistorial.slice(-8).map(m => ({
-      role: m.rol === 'user' ? 'user' : 'assistant',
-      content: m.texto
-    })),
-    { role: 'user', content: mensaje }
-  ];
+  // Gemini recibe los turnos anteriores con los roles "user" y "model".
+  const historial = chatHistorial.slice(-8).map(m => ({
+    role: m.rol === 'user' ? 'user' : 'model',
+    parts: [{ text: String(m.texto || '') }]
+  }));
+  historial.push({ role: 'user', parts: [{ text: mensaje }] });
 
   const cuerpo = {
-    model: cfg.groqModelo,
-    messages: mensajes,
-    temperature: 0.4,
-    max_completion_tokens: 1024
+    systemInstruction: { parts: [{ text: luciPromptSistema(nombreUsuario, saldoTexto) }] },
+    contents: historial,
+    generationConfig: {
+      temperature: 0.4,
+      maxOutputTokens: 1024
+    }
   };
-  if (/gpt-oss/i.test(cfg.groqModelo)) cuerpo.reasoning_effort = 'low';
 
+  const base = cfg.geminiUrl.endsWith('/') ? cfg.geminiUrl : cfg.geminiUrl + '/';
+  const url = base + encodeURIComponent(cfg.geminiModelo) + ':generateContent';
   const controlador = new AbortController();
   const timeout = setTimeout(() => controlador.abort(), 30000);
 
   try {
-    const resp = await fetch(cfg.groqUrl, {
+    const resp = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + cfg.groqKey
+        'x-goog-api-key': cfg.geminiKey
       },
       body: JSON.stringify(cuerpo),
       signal: controlador.signal
     });
 
-    const data = await resp.json();
-    if (!resp.ok) throw new Error((data && data.error && data.error.message) || ('Groq HTTP ' + resp.status));
+    let data;
+    try { data = await resp.json(); }
+    catch (_) { throw new Error('Gemini devolvió una respuesta que no se pudo leer'); }
 
-    const texto = data && data.choices && data.choices[0] && data.choices[0].message &&
-      data.choices[0].message.content;
-    if (!texto || !texto.trim()) throw new Error('Groq devolvió una respuesta vacía');
+    if (!resp.ok) {
+      const detalle = data && data.error && data.error.message;
+      throw new Error(detalle || ('Gemini HTTP ' + resp.status));
+    }
+
+    const partes = data && data.candidates && data.candidates[0] &&
+      data.candidates[0].content && data.candidates[0].content.parts;
+    const texto = Array.isArray(partes)
+      ? partes.map(p => p && p.text ? p.text : '').join('')
+      : '';
+    if (!texto.trim()) {
+      const motivo = data && data.candidates && data.candidates[0] && data.candidates[0].finishReason;
+      throw new Error(motivo ? 'Gemini no generó texto (motivo: ' + motivo + ')' : 'Gemini devolvió una respuesta vacía');
+    }
 
     return texto.trim().replace(/\*\*/g, '').replace(/^#+\s*/gm, '');
   } catch (e) {
@@ -4106,7 +4121,7 @@ async function enviarChat(desdeVoz) {
 
     const nombre = (datosPersonales && datosPersonales.nombres) ? datosPersonales.nombres : 'Usuario';
 
-    const respuesta = await luciPreguntarGroq(mensaje, nombre, saldoTexto);
+    const respuesta = await luciPreguntarGemini(mensaje, nombre, saldoTexto);
 
     const cargando = document.getElementById('chatLoading');
     if (cargando) cargando.remove();
