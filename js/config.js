@@ -9,13 +9,13 @@ const CONFIG = {
 
   // ============ GEMINI: ÚNICO MOTOR DE IA DE LUCI ============
   // Pega aquí una clave NUEVA creada en Google AI Studio.
-  GEMINI_API_KEY: "PEGA_AQUI_TU_NUEVA_CLAVE_GEMINI",
+  GEMINI_API_KEY: "AQ.Ab8RN6IxK1KGsvZPNPZSUNsDpG3VBnlCEVYB7mdIEVvkidsuCg",
   URL_GEMINI: "https://generativelanguage.googleapis.com/v1beta/models/",
   MODELO_GEMINI: "gemini-3.5-flash-lite",
 
   // ============ ELEVENLABS: SOLO VOZ DE SALIDA (OPCIONAL) ============
   // Pega aquí una clave NUEVA de ElevenLabs si deseas conservar la voz.
-  ELEVENLABS_API_KEY: "PEGA_AQUI_TU_NUEVA_CLAVE_ELEVENLABS",
+  ELEVENLABS_API_KEY: "sk_0e9bd3b999b10008cfdcdf487a396ceff8cbec758cb6fd7a",
   ELEVENLABS_VOICE_ID: "EXAVITQu4vr4xnSDxMaL",
   ELEVENLABS_MODEL: "eleven_multilingual_v2",
 
